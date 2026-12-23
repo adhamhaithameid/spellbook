@@ -18,6 +18,13 @@ export const commands = {
 	library: (options?: InvokeOptions) => __TAURI_INVOKE<Library>("library", undefined, options),
 	savePrompt: (prompt: Prompt, options?: InvokeOptions) => __TAURI_INVOKE<Prompt>("save_prompt", { prompt }, options),
 	deletePrompt: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_prompt", { id }, options),
+	/**
+	 * Saves every prompt to a file that the user chooses. `false` if the user cancels.
+	 * Sync, because a macOS dialog needs the main thread.
+	 */
+	exportPrompts: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("export_prompts", undefined, options),
+	/** Adds the prompts of a file that the user chooses. Nothing if the user cancels. */
+	importPrompts: (options?: InvokeOptions) => __TAURI_INVOKE<Imported | null>("import_prompts", undefined, options),
 	saveCombo: (combo: Combo, options?: InvokeOptions) => __TAURI_INVOKE<Combo>("save_combo", { combo }, options),
 	deleteCombo: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_combo", { id }, options),
 	setFavourite: (card: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_favourite", { card, on }, options),
@@ -88,6 +95,12 @@ export type Combo = {
 	id: string,
 	name: string,
 	cards: string[],
+};
+
+export type Imported = {
+	added: number,
+	/**  Prompts that were already here. */
+	skipped: number,
 };
 
 export type Library = {

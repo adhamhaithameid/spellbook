@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -166,6 +166,30 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await $(".markdown h1").waitForExist();
     expect(await $(".markdown h1").getText()).toBe("About alpha");
     expect(await $(".markdown a").isExisting()).toBe(false);
+  });
+
+  test("prompts go to a file and come back", async () => {
+    await button("Settings").click();
+    await button("Export").click();
+    await status("Your prompts are saved.");
+    const path = join(home, "Spellbook prompts.json");
+    const file = JSON.parse(readFileSync(path, "utf8"));
+    expect(file.prompts).toContainEqual({
+      title: "Mine",
+      text: "Second text",
+      category: "",
+    });
+    file.prompts.push({ title: "From a friend", text: "Hello {{name}}" });
+    writeFileSync(path, JSON.stringify(file));
+    await button("Import").click();
+    await status(`1 new prompt. ${file.prompts.length - 1} already here.`);
+    await audit();
+    writeFileSync(path, "not a prompt file");
+    await button("Import").click();
+    await status("This is not a Spellbook prompt file");
+    await button("Cards").click();
+    await find("friend");
+    await card("From a friend").waitForExist();
   });
 
   test("delete asks first", async () => {
