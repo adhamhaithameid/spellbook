@@ -235,7 +235,11 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
     #[cfg(not(feature = "e2e"))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|handle, _, _| {
-        shell::show(handle);
+        // The plugin calls this on a background thread. AppKit needs the main thread.
+        let app = handle.clone();
+        if let Err(error) = handle.run_on_main_thread(move || shell::show(&app)) {
+            eprintln!("could not open the panel: {error}");
+        }
     }));
     builder
         .plugin(tauri_nspanel::init())
