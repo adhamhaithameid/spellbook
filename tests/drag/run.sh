@@ -54,7 +54,8 @@ window() {
 receiver_window=$(window receiver)
 terminal_window=$(window Terminal)
 read -r x y _ _ <<<"$receiver_window"
-receiver="$((x + 200)) $((y + 150))"
+# The panel covers the left part of this window.
+receiver="$((x + 310)) $((y + 150))"
 read -r x y w h <<<"$terminal_window"
 terminal="$((x + w / 2)) $((y + h / 2))"
 
