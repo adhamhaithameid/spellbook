@@ -112,6 +112,8 @@ export class World {
     camera.aspect = width / height;
     camera.position.z =
       height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // A near plane close to the cards keeps the thin layers of a small card apart.
+    camera.near = camera.position.z * 0.4;
     camera.updateProjectionMatrix();
     // From the side, so that a flat card does not reflect the sun into the camera.
     this.sun.position.set(-340, 460, 800);

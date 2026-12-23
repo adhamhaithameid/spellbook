@@ -98,8 +98,11 @@ export class Stage {
     return this.calm || this.world.still;
   }
 
-  /** Tells the stage that its window is on the screen, or not. */
-  set shown(value: boolean) {
+  /**
+   * Tells the stage that its window is on the screen, or not.
+   * A web page sets `undefined`, and then the browser decides.
+   */
+  set shown(value: boolean | undefined) {
     this.world.shown = value;
     this.world.wake();
   }

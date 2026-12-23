@@ -44,3 +44,26 @@ jobs:
         with:
           name: drag-screenshots
           path: ${{ runner.temp }}/drag
+  site:
+    # The website is for every system, so it does not need a Mac.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spellbook/site build
+      - run: pnpm --filter @spellbook/site exec playwright install --with-deps chromium webkit firefox
+      # Firefox draws 3D only with a screen, and this one is virtual.
+      - run: xvfb-run -a pnpm --filter @spellbook/site test
+        env:
+          VIRTUAL_SCREEN: 1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: site-test-results
+          path: apps/site/test-results

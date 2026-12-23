@@ -17,6 +17,7 @@ Read `docs/HANDOFF.md` before a change of scope or architecture. Update its deci
 - Before each push: `pnpm check` and `pnpm check:rust`
 - `pnpm --filter @spellbook/desktop test:e2e`: tests the real app with a hidden window. Needs Node 22.14 or later.
 - `pnpm --filter @spellbook/cards dev`: the card workshop on localhost. All 3D code is in `packages/cards`.
+- `pnpm --filter @spellbook/site dev`, `build` and `test`: the website. The tests run the built site in headless Chromium, WebKit and Firefox.
 - `tests/drag/run.sh` moves the real mouse. Leave it to CI. Do not run it on the owner's Mac without a time slot.
 - Rust: use the rustup cargo (`~/.cargo/bin/cargo`). `rust-toolchain.toml` pins the version.
 
