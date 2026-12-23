@@ -14,8 +14,9 @@ export function useStage(options: {
   frame: RefObject<HTMLElement | null>;
   style: StyleId;
   reduced: boolean;
+  sound: boolean;
 }): Stage | undefined {
-  const { host, grid, frame, style, reduced } = options;
+  const { host, grid, frame, style, reduced, sound } = options;
   const [stage, setStage] = useState<Stage>();
   const [attempt, setAttempt] = useState(0);
   const first = useRef(style);
@@ -54,9 +55,10 @@ export function useStage(options: {
   useEffect(() => {
     if (!stage) return;
     stage.reduced = reduced;
+    stage.sound.on = sound;
     stage.setStyle(style);
     stage.wake();
-  }, [stage, style, reduced]);
+  }, [stage, style, reduced, sound]);
 
   return stage;
 }

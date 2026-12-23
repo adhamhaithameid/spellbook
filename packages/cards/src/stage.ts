@@ -1,6 +1,7 @@
 import { CardModel } from "./card";
 import type { CardData } from "./icons";
 import { dusk, shadeNeeded } from "./shade";
+import { Sound } from "./sound";
 import { castSpell, join, shimmer } from "./spells";
 import { type CardStyle, H, type StyleId, styleOf, W } from "./styles";
 import { Spring, World } from "./world";
@@ -52,6 +53,7 @@ class Actor {
 export class Stage {
   /** `true` stops every movement. The cards stay in 3D. */
   reduced = false;
+  readonly sound = new Sound();
   private world: World;
   private style: CardStyle;
   private actors = new Map<string, Actor>();
@@ -164,7 +166,9 @@ export class Stage {
   /** Plays the spell at the card's place. */
   cast(id: string) {
     const actor = this.actors.get(id);
-    if (!actor?.model || this.reduced || actor.casting >= 0) return;
+    if (!actor?.model || actor.casting >= 0) return;
+    this.sound.cast(actor.model.style);
+    if (this.reduced) return;
     actor.casting = 0;
     const [x, y] = this.world.at(actor.box.x, actor.box.y);
     this.spell = { x, y, time: 0 };
@@ -180,7 +184,9 @@ export class Stage {
   /** The card joins a stack. */
   join(id: string) {
     const actor = this.actors.get(id);
-    if (!actor || this.reduced) return;
+    if (!actor) return;
+    this.sound.join();
+    if (this.reduced) return;
     actor.z.velocity = 900;
     const [x, y] = this.world.at(actor.box.x, actor.box.y);
     join(this.world.fx, this.style, x, y);

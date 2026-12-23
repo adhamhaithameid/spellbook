@@ -69,6 +69,7 @@ pub struct Settings {
     pub terminal_line_breaks: bool,
     pub motion: Motion,
     pub card_style: CardStyle,
+    pub sound: bool,
     pub hotkey: String,
 }
 
@@ -79,6 +80,7 @@ impl Default for Settings {
             terminal_line_breaks: false,
             motion: Motion::System,
             card_style: CardStyle::Ticket,
+            sound: true,
             hotkey: "Alt+Space".into(),
         }
     }

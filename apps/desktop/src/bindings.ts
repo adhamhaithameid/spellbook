@@ -129,6 +129,7 @@ export type Settings = {
 	terminal_line_breaks: boolean,
 	motion: Motion,
 	card_style: CardStyle,
+	sound: boolean,
 	hotkey: string,
 };
 

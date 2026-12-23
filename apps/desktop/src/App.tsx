@@ -117,6 +117,7 @@ function Loaded(
     frame,
     style: settings.card_style,
     reduced,
+    sound: settings.sound,
   });
 
   const cards = useMemo(() => buildCards(skills, library), [skills, library]);
@@ -220,6 +221,7 @@ function Loaded(
       style: settings.card_style,
       cards: faces,
       reduced,
+      sound: settings.sound,
       width: card,
     };
     emitTo("overlay", "spell", spell);

@@ -1,6 +1,7 @@
 import { CardModel } from "./card";
 import type { CardData } from "./icons";
 import { dusk, shadeNeeded } from "./shade";
+import { Sound } from "./sound";
 import { castSpell, trail } from "./spells";
 import { type CardStyle, STYLES, type StyleId, styleOf, W } from "./styles";
 import { Spring, World } from "./world";
@@ -9,6 +10,7 @@ export interface Spell {
   style: StyleId;
   cards: CardData[];
   reduced: boolean;
+  sound: boolean;
   /** Card width in pixels. */
   width: number;
 }
@@ -18,6 +20,7 @@ export class Overlay {
   /** Runs when the last light is gone. */
   onEnd = () => {};
   private world: World;
+  private sound = new Sound();
   private style: CardStyle = STYLES[0] as CardStyle;
   private spell?: Spell;
   private models: CardModel[] = [];
@@ -39,6 +42,8 @@ export class Overlay {
   begin(spell: Spell) {
     this.clear();
     this.spell = spell;
+    this.sound.on = spell.sound;
+    this.sound.lift();
     this.style = styleOf(spell.style);
     this.world.light(this.style);
     this.state = "drag";
@@ -82,6 +87,7 @@ export class Overlay {
     this.at = { x: px, y: py };
     this.state = "drop";
     this.time = 0;
+    this.sound.cast(this.style);
     if (!spell.reduced) {
       this.models.forEach((model, i) => {
         model.group.position.set(px + i * 7, py + i * 6, -i * 6);

@@ -17,6 +17,7 @@ export function SettingsPage(props: {
         frame={page}
         value={settings.card_style}
         reduced={props.reduced}
+        sound={settings.sound}
         onChange={(card_style) => save({ card_style })}
       />
       <label>
@@ -44,6 +45,14 @@ export function SettingsPage(props: {
           <option value="full">Full</option>
           <option value="reduced">Reduced</option>
         </select>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={settings.sound}
+          onChange={(e) => save({ sound: e.target.checked })}
+        />
+        Spell sounds
       </label>
       <Hotkey value={settings.hotkey} onSave={(hotkey) => save({ hotkey })} />
       <label className="check">

@@ -10,6 +10,7 @@ export function StylePicker(props: {
   /** The part of the page that scrolls. */
   frame: RefObject<HTMLElement | null>;
   reduced: boolean;
+  sound: boolean;
   onChange: (style: StyleId) => void;
 }) {
   const host = useRef<HTMLFieldSetElement>(null);
@@ -21,6 +22,7 @@ export function StylePicker(props: {
     frame: props.frame,
     style: "ticket",
     reduced: props.reduced,
+    sound: props.sound,
   });
 
   useEffect(() => {

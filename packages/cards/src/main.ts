@@ -48,6 +48,7 @@ let style = (STYLES.find((s) => s.id === params.get("style"))?.id ??
   "ticket") as StyleId;
 const motion = $<HTMLInputElement>("motion");
 motion.checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sound = $<HTMLInputElement>("sound");
 const target = $("target");
 const message = $("message");
 
@@ -68,6 +69,9 @@ const setMotion = () => {
   stage.wake();
 };
 motion.onchange = setMotion;
+sound.onchange = () => {
+  stage.sound.on = sound.checked;
+};
 setMotion();
 stage.sync(items.map((item, i) => ({ ...item, fan: i - 2 })));
 
@@ -111,6 +115,7 @@ for (const { data, element } of items) {
           style,
           cards: [data],
           reduced: stage.reduced,
+          sound: sound.checked,
           width: WIDTH,
         });
         stage.lift([data.id]);
