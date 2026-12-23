@@ -2,7 +2,7 @@ import type { Card } from "./model";
 
 export const DRAG_SIZE: [number, number] = [132, 176];
 
-const COLOURS = { skill: "#1d4ed8", prompt: "#b45309", combo: "#7e22ce" };
+const COLOURS = { skill: "#1d4ed8", prompt: "#b45309", combo: "#38543a" };
 
 /** Draws the card that follows the pointer outside the app. */
 export function dragImage(cards: Card[]): string {
