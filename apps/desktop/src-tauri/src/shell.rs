@@ -1,6 +1,6 @@
 //! The panel, the menu bar icon and the global hotkey.
 use tauri::{
-    App, AppHandle, Emitter, LogicalPosition, LogicalSize, WebviewUrl, Wry,
+    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, Wry,
     menu::{Menu, MenuItem},
     plugin::TauriPlugin,
     tray::TrayIconBuilder,
@@ -95,7 +95,8 @@ pub fn show(handle: &AppHandle) {
     let Ok(panel) = handle.get_webview_panel(PANEL) else {
         return;
     };
-    if let Some(window) = panel.to_window() {
+    // `panel.to_window()` is not a getter: it turns the panel into a plain window for good.
+    if let Some(window) = handle.get_webview_window(PANEL) {
         if let Some(position) = near_pointer(handle) {
             let _ = window.set_position(position);
         }
