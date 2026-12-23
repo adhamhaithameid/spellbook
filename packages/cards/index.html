@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spellbook card workshop</title>
+    <meta name="claude:search" content="Five 3D card styles for the Spellbook desktop app: spell ticket, trading cards, arcane, tarot and paper desk. Drag a card to the chat window to cast it with fireworks. A switch turns motion off." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Card workshop</h1>
+      <div id="styles" role="radiogroup" aria-label="Card style"></div>
+      <label class="switch"><input type="checkbox" id="motion" /> Motion</label>
+    </header>
+    <main>
+      <section class="chat" id="target" aria-label="Example chat">
+        <p id="message" role="status">Drag a card here, or press Enter on a card.</p>
+      </section>
+      <div class="frame" id="frame">
+        <ul class="hand" id="hand" aria-label="Cards"></ul>
+      </div>
+    </main>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

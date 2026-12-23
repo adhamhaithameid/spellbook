@@ -65,6 +65,22 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await audit();
   });
 
+  test("the cards are in 3D and every style can be selected", async () => {
+    await $(".hand.live").waitForExist();
+    await button("Settings").click();
+    await $(".styles.live").waitForExist();
+    for (const style of ["Trading cards", "Arcane", "Tarot", "Paper desk"]) {
+      await $(`//label[contains(., "${style}")]/span/input`).click();
+      await status("Saved.");
+      expect(
+        await $(`//label[contains(., "${style}")]/span/input`).isSelected(),
+      ).toBe(true);
+    }
+    await audit();
+    await button("Cards").click();
+    await $(".hand.live").waitForExist();
+  });
+
   test("a skill is copied with the keyboard", async () => {
     await find("alpha");
     await app.browser.keys("Enter");
@@ -97,6 +113,10 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await app.stop();
     app = await start(home);
     expect(await $("html").getAttribute("data-motion")).toBe(motion);
+    expect(await $("[value=desk]").isExisting()).toBe(false);
+    await button("Settings").click();
+    expect(await $("[value=desk]").isSelected()).toBe(true);
+    await button("Cards").click();
     await find("mine");
     await card("Mine").click();
     await app.browser.waitUntil(

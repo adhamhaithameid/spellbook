@@ -1,18 +1,19 @@
 import * as THREE from "three";
-import type { CardData } from "./cards";
+import { type CardData, iconFor } from "./icons";
 
 export const W = 1.5;
 export const H = 2.1;
 const PX = 400; // canvas pixels per world unit
 
 type Ctx = CanvasRenderingContext2D;
-export type CastStyle = "embers" | "sweep" | "flip" | "punch" | "tear";
+export type CastMove = "embers" | "sweep" | "flip" | "punch" | "tear";
 
-export interface Direction {
-  id: string;
+export type StyleId = "ticket" | "trading" | "arcane" | "tarot" | "desk";
+
+export interface CardStyle {
+  id: StyleId;
   name: string;
   idea: string;
-  ground: string;
   light: { color: string; key: number; fill: number };
   depth: number;
   edge: THREE.MeshPhysicalMaterialParameters;
@@ -28,8 +29,16 @@ export interface Direction {
   outline: "card" | "ticket" | "index";
   extra?: "wax" | "none";
   join: "ribbon" | "none" | "clip";
-  cast: CastStyle;
+  cast: CastMove;
   spring: { stiffness: number; damping: number };
+  /** How strong the paper grain is. */
+  grain: number;
+  /** Colours of sparks and fireworks, main colour first. */
+  sparks: [string, string, ...string[]];
+  /** The circle of light under a card that is cast. */
+  ring: { shape: number; color: string };
+  /** Seconds between the drop and the first firework. */
+  impact: number;
 }
 
 const SERIF = 'ui-serif, "New York", Georgia, serif';
@@ -38,6 +47,7 @@ const TYPEWRITER = '"American Typewriter", "Courier New", monospace';
 const CONDENSED =
   '"Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif';
 
+/** Writes text in at most `lines` lines and returns the next free baseline. */
 function wrap(
   ctx: Ctx,
   text: string,
@@ -45,28 +55,38 @@ function wrap(
   y: number,
   width: number,
   leading: number,
-  lines = 9,
+  lines: number,
 ) {
-  let line = "";
-  let count = 1;
-  for (const word of text.split(" ")) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width > width && line) {
-      ctx.fillText(line, x, y);
-      y += leading;
-      line = word;
-      if (++count > lines) return y;
-    } else line = next;
+  // A skill name such as `frontend-design` can break after its hyphen.
+  const words = text.split(/(?<=[\s-])/);
+  const rows: string[] = [];
+  let row = "";
+  for (const word of words) {
+    if (row && ctx.measureText((row + word).trimEnd()).width > width) {
+      rows.push(row.trimEnd());
+      row = word;
+    } else row += word;
   }
-  ctx.fillText(line, x, y);
-  return y + leading;
+  rows.push(row.trimEnd());
+  rows.slice(0, lines).forEach((full, i) => {
+    let shown = full;
+    const cut = i === lines - 1 && rows.length > lines;
+    while (
+      shown.length > 1 &&
+      ctx.measureText(cut ? `${shown}…` : shown).width > width
+    )
+      shown = shown.slice(0, -1);
+    const short = cut || shown !== full;
+    ctx.fillText(short ? `${shown.trimEnd()}…` : shown, x, y + i * leading);
+  });
+  return y + Math.min(rows.length, lines) * leading;
 }
 
 function icon(ctx: Ctx, card: CardData, x: number, y: number, size: number) {
   ctx.save();
   ctx.translate(x - size / 2, y - size / 2);
   ctx.scale(size / 256, size / 256);
-  ctx.fill(new Path2D(card.icon));
+  ctx.fill(new Path2D(iconFor(card)));
   ctx.restore();
 }
 
@@ -83,13 +103,12 @@ function grain(ctx: Ctx, w: number, h: number, amount: number) {
   ctx.putImageData(image, 0, 0);
 }
 
-const STOCK = { skill: "#1f4e5f", prompt: "#b3472e", combo: "#38543a" };
+export const STOCK = { skill: "#1f4e5f", prompt: "#b3472e", combo: "#38543a" };
 
-const trading: Direction = {
+const trading: CardStyle = {
   id: "trading",
   name: "Trading cards",
   idea: "Thick stock, foil details, real light. The card is a thing you own.",
-  ground: "#cfc8bc",
   light: { color: "#fff6e8", key: 2.6, fill: 0.55 },
   depth: 0.05,
   edge: { color: "#f3ecdf", roughness: 0.7 },
@@ -99,6 +118,10 @@ const trading: Direction = {
   join: "none",
   cast: "sweep",
   spring: { stiffness: 260, damping: 24 },
+  grain: 8,
+  sparks: ["#58d6c9", "#ffd166", "#ff7a59", "#f4f1ea"],
+  ring: { shape: 6, color: "#58d6c9" },
+  impact: 0.3,
   draw(ctx, card, w, h) {
     ctx.fillStyle = "#f3ecdf";
     ctx.fillRect(0, 0, w, h);
@@ -114,13 +137,14 @@ const trading: Direction = {
     ctx.font = `500 46px ${CONDENSED}`;
     ctx.fillStyle = "#575047";
     wrap(ctx, card.text, 36, y - 4, w - 60, 50, 3);
-    grain(ctx, w, h, 8);
   },
   foil: {
     material: {
       color: "#ffffff",
       metalness: 1,
       roughness: 0.22,
+      emissive: "#8fd8cf",
+      emissiveIntensity: 0.28,
       iridescence: 1,
       iridescenceIOR: 1.6,
       iridescenceThicknessMinimum: 180,
@@ -138,11 +162,10 @@ const trading: Direction = {
   },
 };
 
-const arcane: Direction = {
+const arcane: CardStyle = {
   id: "arcane",
   name: "Arcane",
   idea: "Pages from an old book, held by wax. Heat and embers when you cast.",
-  ground: "#2b241d",
   light: { color: "#ffd9a3", key: 3.4, fill: 0.4 },
   depth: 0.02,
   edge: { color: "#b69a6b", roughness: 0.9 },
@@ -153,6 +176,10 @@ const arcane: Direction = {
   join: "ribbon",
   cast: "embers",
   spring: { stiffness: 170, damping: 19 },
+  grain: 26,
+  sparks: ["#ff9a3c", "#ffd98a", "#ff5a1f", "#fff1cf"],
+  ring: { shape: 3, color: "#ff9a3c" },
+  impact: 0.15,
   draw(ctx, card, w, h) {
     ctx.fillStyle = "#dcc79c";
     ctx.fillRect(0, 0, w, h);
@@ -168,17 +195,15 @@ const arcane: Direction = {
     ctx.fillStyle = "#4b3820";
     ctx.font = `400 43px ${SERIF}`;
     wrap(ctx, card.text, w / 2, y + 262, w - 110, 52, 4);
-    grain(ctx, w, h, 26);
   },
 };
 
-const NUMERALS = ["I", "II", "III", "IV", "V"];
+const NUMERALS = { skill: "I", prompt: "II", combo: "III" };
 
-const tarot: Direction = {
+const tarot: CardStyle = {
   id: "tarot",
   name: "Tarot",
   idea: "One large engraved emblem and a numeral. Slow, formal, turned over to cast.",
-  ground: "#1f2b33",
   light: { color: "#fff3df", key: 2.8, fill: 0.5 },
   depth: 0.028,
   edge: { color: "#c9a45c", metalness: 1, roughness: 0.3 },
@@ -188,20 +213,29 @@ const tarot: Direction = {
   join: "none",
   cast: "flip",
   spring: { stiffness: 150, damping: 22 },
+  grain: 12,
+  sparks: ["#f0cf7a", "#fdf6e3", "#6fb7d6", "#d8a03c"],
+  ring: { shape: 12, color: "#f0cf7a" },
+  impact: 0.5,
   draw(ctx, card, w, h) {
     ctx.fillStyle = "#efe6d2";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#26343d";
     ctx.textAlign = "center";
     ctx.font = `700 66px ${DIDOT}`;
-    ctx.fillText(NUMERALS[card.index] ?? "", w / 2, 112);
+    ctx.fillText(NUMERALS[card.kind], w / 2, 112);
     icon(ctx, card, w / 2, h * 0.45, 330);
     ctx.font = `700 66px ${DIDOT}`;
     wrap(ctx, card.title, w / 2, h - 158, w - 120, 68, 2);
-    grain(ctx, w, h, 12);
   },
   foil: {
-    material: { color: "#d8b25f", metalness: 1, roughness: 0.28 },
+    material: {
+      color: "#d8b25f",
+      metalness: 1,
+      roughness: 0.28,
+      emissive: "#c79a3a",
+      emissiveIntensity: 0.25,
+    },
     draw(ctx, _card, w, h) {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 9;
@@ -212,11 +246,10 @@ const tarot: Direction = {
   },
 };
 
-const desk: Direction = {
+const desk: CardStyle = {
   id: "desk",
   name: "Paper desk",
   idea: "Index cards, a binder clip and a ticket punch. Quick, plain, useful.",
-  ground: "#7d6a55",
   light: { color: "#ffffff", key: 2.4, fill: 0.7 },
   depth: 0.012,
   edge: { color: "#f7f3e8", roughness: 0.95 },
@@ -226,6 +259,10 @@ const desk: Direction = {
   join: "clip",
   cast: "punch",
   spring: { stiffness: 340, damping: 27 },
+  grain: 9,
+  sparks: ["#e5533d", "#2f8fc4", "#f2b632", "#3f9b62"],
+  ring: { shape: 0, color: "#f2b632" },
+  impact: 0.09,
   draw(ctx, card, w, h) {
     ctx.fillStyle = "#f7f3e8";
     ctx.fillRect(0, 0, w, h);
@@ -239,15 +276,13 @@ const desk: Direction = {
     icon(ctx, card, w - 74, 76, 80);
     ctx.font = `400 47px ${TYPEWRITER}`;
     wrap(ctx, card.text, 36, 203, w - 66, 60, 9);
-    grain(ctx, w, h, 9);
   },
 };
 
-const hybrid: Direction = {
-  id: "hybrid",
+const ticket: CardStyle = {
+  id: "ticket",
   name: "Spell ticket",
   idea: "A trading card with a ticket stub. To cast is to tear the stub. A clip holds a combo.",
-  ground: "#c9c1b3",
   light: { color: "#fff6e8", key: 2.6, fill: 0.55 },
   depth: 0.04,
   edge: { color: "#f3ecdf", roughness: 0.75 },
@@ -257,6 +292,10 @@ const hybrid: Direction = {
   join: "clip",
   cast: "tear",
   spring: { stiffness: 260, damping: 24 },
+  grain: 8,
+  sparks: ["#ffcf5c", "#ff8a4c", "#fff3d1", "#4fb8a8"],
+  ring: { shape: 4, color: "#ffcf5c" },
+  impact: 0.16,
   draw(ctx, card, w, h) {
     ctx.fillStyle = STOCK[card.kind];
     ctx.fillRect(0, 0, w, h * 0.77);
@@ -268,13 +307,14 @@ const hybrid: Direction = {
     ctx.fillStyle = "#23201b";
     ctx.font = `600 46px ${CONDENSED}`;
     wrap(ctx, card.text, 40, h * 0.77 + 76, w - 70, 49, 2);
-    grain(ctx, w, h, 8);
   },
   foil: {
     material: {
       color: "#f2d9a6",
       metalness: 1,
       roughness: 0.24,
+      emissive: "#ffdf9e",
+      emissiveIntensity: 0.42,
       iridescence: 0.7,
       iridescenceIOR: 1.5,
       iridescenceThicknessMinimum: 200,
@@ -287,14 +327,17 @@ const hybrid: Direction = {
   },
 };
 
-export const DIRECTIONS = [hybrid, trading, arcane, tarot, desk];
+export const STYLES: CardStyle[] = [ticket, trading, arcane, tarot, desk];
+
+export const styleOf = (id: StyleId): CardStyle =>
+  STYLES.find((s) => s.id === id) ?? ticket;
 
 /** The height of the ticket's tear line, from the centre of the card. */
 export const TEAR_Y = H / 2 - H * 0.77;
 
 /** The outline between two heights. A ticket cut at its tear line gets half of each notch. */
 export function outline(
-  kind: Direction["outline"],
+  kind: CardStyle["outline"],
   top = H / 2,
   bottom = -H / 2,
 ): THREE.Shape {
@@ -331,16 +374,29 @@ export function faceGeometry(shape: THREE.Shape): THREE.ShapeGeometry {
   return geometry;
 }
 
+/** Paints one side of a card. `detail` is 1 for 600 by 840 pixels. */
 export function texture(
   paint: (ctx: Ctx, w: number, h: number) => void,
-  color: boolean,
+  {
+    color,
+    detail,
+    grain: amount = 0,
+  }: {
+    color: boolean;
+    detail: number;
+    grain?: number;
+  },
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = W * PX;
-  canvas.height = H * PX;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  canvas.width = Math.round(W * PX * detail);
+  canvas.height = Math.round(H * PX * detail);
+  const ctx = canvas.getContext("2d", { willReadFrequently: amount > 0 });
   if (!ctx) throw new Error("2D canvas is not available");
-  paint(ctx, canvas.width, canvas.height);
+  ctx.save();
+  ctx.scale(detail, detail);
+  paint(ctx, W * PX, H * PX);
+  ctx.restore();
+  if (amount) grain(ctx, canvas.width, canvas.height, amount);
   const map = new THREE.CanvasTexture(canvas);
   if (color) map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;

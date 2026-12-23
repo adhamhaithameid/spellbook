@@ -1,40 +1,70 @@
-/* Functional styles only. The visual design follows after the functional review. */
+/* Follows macOS: system font, system materials, one accent colour. The cards carry the magic. */
 :root {
   color-scheme: light dark;
-  --surface: light-dark(#f7f7f8, #1b1c1f);
-  --raised: light-dark(#fff, #27282c);
-  --line: light-dark(#d4d5d9, #45474d);
-  --text: light-dark(#1b1c1f, #f2f2f3);
-  --quiet: light-dark(#5a5d66, #b0b3bb);
-  --focus: light-dark(#1d4ed8, #8fb4ff);
-  font: 13px / 1.45 system-ui;
+  --text: light-dark(#1d1d1f, #f5f5f7);
+  --quiet: light-dark(#4a4a4f, #d2d2d7);
+  --fill: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+  --field: light-dark(rgb(255 255 255 / 0.75), rgb(0 0 0 / 0.28));
+  --raised: light-dark(#fdfdfd, #68686d);
+  --line: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+  --solid: light-dark(#ececee, #2a2a2d);
+  --accent: light-dark(#0062cc, #4da3ff);
+  --on-accent: light-dark(#fff, #0b1e33);
+  --shade: 0 1px 2px rgb(0 0 0 / 0.16);
+  font:
+    13px / 1.4 -apple-system,
+    system-ui,
+    sans-serif;
   color: var(--text);
 }
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid color-mix(in srgb, var(--accent) 75%, transparent);
   outline-offset: 1px;
 }
+
+/* The window shows a macOS material below the page. Text must stay readable on any desktop. */
 .app {
+  position: relative;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--solid) 88%, transparent);
 }
+@media (prefers-reduced-transparency: reduce) {
+  .app {
+    background: var(--solid);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --quiet: var(--text);
+    --line: var(--text);
+  }
+  .app {
+    background: var(--solid);
+  }
+}
+
 header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
 }
 header p {
   flex: 1;
@@ -44,88 +74,176 @@ header p {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-nav {
-  display: flex;
-  gap: 4px;
-}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
   color: inherit;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 10px;
+  min-height: 26px;
+}
+button,
+select {
+  background: var(--fill);
+}
+input,
+textarea {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+input::placeholder {
+  color: var(--quiet);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  box-shadow: none;
+}
+button:not(:disabled):active {
+  filter: brightness(0.88);
 }
 button:disabled {
   opacity: 0.45;
 }
-button[aria-current],
+[data-motion="full"] button {
+  transition: scale 120ms ease-out;
+}
+[data-motion="full"] button:not(:disabled):active {
+  scale: 0.97;
+}
 button[aria-pressed="true"] {
-  border-color: var(--focus);
+  background: var(--raised);
+  box-shadow: var(--shade);
+  font-weight: 600;
 }
 .danger {
   background: #b42318;
   color: #fff;
 }
+
+/* Segmented control */
+nav {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--fill);
+}
+nav button {
+  background: none;
+  border-radius: 6px;
+  min-height: 24px;
+  padding: 2px 12px;
+}
+nav button[aria-current] {
+  background: var(--raised);
+  box-shadow: var(--shade);
+}
+
 .cards {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
 }
-.browse,
-.page,
-.details {
-  overflow-y: auto;
-  padding: 12px;
-}
-.page {
-  flex: 1;
+.browse {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .bar {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 2px 12px 0;
 }
 .bar input {
   flex: 1;
   min-width: 0;
+  min-height: 32px;
+  font-size: 15px;
 }
 .bar select {
   max-width: 120px;
 }
+.frame {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.frame > p {
+  margin: 0 16px 16px;
+  color: var(--quiet);
+}
+
+/* The canvas is above the page and lets every click through. */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.hand {
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px 40px;
+}
+.hand .card {
+  flex: none;
+  width: 142px;
+}
+.hand .card + .card {
+  margin-left: -68px;
+}
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 18px;
+  padding: 22px 18px;
 }
 .card {
-  height: 152px;
+  position: relative;
+  aspect-ratio: 1.5 / 2.1;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border-radius: 9px;
   border-top: 4px solid var(--kind);
-  border-radius: 8px;
-  background: var(--raised);
+  background: var(--solid);
+  box-shadow: var(--shade);
   cursor: grab;
 }
-.card[aria-selected="true"] {
-  border-color: var(--focus);
+.card:hover,
+.card:focus-visible {
+  z-index: 1;
+}
+.live .card {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.live .card > * {
+  opacity: 0;
+}
+.live .card:focus-visible {
+  outline-offset: 5px;
 }
 .card strong {
   overflow-wrap: anywhere;
 }
 .skill {
-  --kind: #1d4ed8;
+  --kind: #1f4e5f;
 }
 .prompt {
-  --kind: #b45309;
+  --kind: #b3472e;
 }
 .combo {
   --kind: #38543a;
@@ -135,35 +253,47 @@ button[aria-pressed="true"] {
   color: var(--quiet);
   font-size: 11px;
 }
+
 .details {
-  width: 264px;
-  border-left: 1px solid var(--line);
+  width: 276px;
+  margin: 2px 12px 12px 0;
+  padding: 14px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--fill);
 }
 .details h2 {
-  margin: 0 0 8px;
-  font-size: 15px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+}
+.details > p {
+  margin: 0 0 12px;
+  color: var(--quiet);
 }
 label,
 .field {
   display: grid;
   gap: 4px;
-  margin-bottom: 10px;
-}
-.page label,
-.field {
-  max-width: 340px;
+  margin-bottom: 12px;
 }
 label.check {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
+  gap: 7px;
+  margin-bottom: 5px;
 }
 fieldset {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  margin: 0 0 10px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+legend {
+  padding: 0 0 6px;
+  font-weight: 600;
 }
 .preview,
 .markdown {
@@ -173,15 +303,13 @@ fieldset {
 }
 .preview {
   white-space: pre-wrap;
-  max-height: 120px;
-  overflow-y: auto;
-  margin: 0 0 10px;
-  padding: 8px;
+  margin: 0 0 12px;
+  padding: 9px 10px;
   font:
     12px / 1.5 ui-monospace,
     monospace;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
+  background: var(--field);
+  border-radius: 7px;
 }
 .markdown pre {
   white-space: pre-wrap;
@@ -190,8 +318,50 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
+.details .actions button:first-child {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 20px 20px;
+}
+.page > label,
+.page > .field {
+  max-width: 360px;
+}
+.styles {
+  position: relative;
+}
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  padding: 14px 6px 4px;
+}
+.style-grid label {
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.style-grid label > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sample {
+  width: 100%;
+  aspect-ratio: 1.5 / 2.1;
+}
+.styles:not(.live) .sample {
+  display: none;
+}
+
 .rows {
   list-style: none;
   margin: 0;
@@ -202,7 +372,7 @@ fieldset {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 .stack {
@@ -210,14 +380,14 @@ fieldset {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--line);
+  padding: 10px 12px;
+  background: var(--fill);
 }
 .stack ol {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
   margin: 0;
   padding: 0;
@@ -231,7 +401,7 @@ fieldset {
   gap: 4px;
 }
 .stack form input {
-  width: 100px;
+  width: 110px;
 }
 .handle {
   cursor: grab;

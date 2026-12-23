@@ -1,6 +1,6 @@
 packages:
   - "apps/*"
-  - "design/directions"
+  - "packages/*"
 allowBuilds:
   edgedriver: false
   geckodriver: false

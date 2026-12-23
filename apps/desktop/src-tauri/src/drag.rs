@@ -11,22 +11,28 @@ use objc2_app_kit::{
     NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboard,
     NSPasteboardTypeString, NSRunningApplication, NSView,
 };
-use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption};
+use objc2_core_graphics::{CGEvent, CGWindowListCopyWindowInfo, CGWindowListOption};
 use objc2_foundation::{
     NSArray, NSData, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString,
 };
 
 use crate::compose::{Options, Part, Target, compose};
 
-/// Called once when the drag ends: the target's bundle id, or `None` if nothing accepted it.
-type OnEnd = Box<dyn Fn(Option<String>)>;
+/// The pointer in points, from the top left of the main display.
+type Point = (f64, f64);
+
+pub struct Events {
+    pub moved: Box<dyn Fn(Point)>,
+    /// Runs once: the target's bundle id, or `None` if nothing accepted the card.
+    pub ended: Box<dyn Fn(Option<String>, Point)>,
+}
 
 struct Ivars {
     parts: Vec<Part>,
     options: Options,
     target: RefCell<Option<String>>,
     text: RefCell<String>,
-    on_end: OnEnd,
+    events: Events,
 }
 
 define_class!(
@@ -53,7 +59,8 @@ define_class!(
         #[unsafe(method(draggingSession:movedToPoint:))]
         fn moved(&self, session: &NSDraggingSession, _: NSPoint) {
             let ivars = self.ivars();
-            let target = app_under_pointer();
+            let point = pointer();
+            let target = app_at(point);
             let text = compose(
                 &ivars.parts,
                 Target::from_bundle_id(target.as_deref()),
@@ -64,13 +71,17 @@ define_class!(
                 write(&session.draggingPasteboard(), &text);
                 ivars.text.replace(text);
             }
+            (ivars.events.moved)(point);
         }
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _: &NSDraggingSession, _: NSPoint, operation: NSDragOperation) {
             let ivars = self.ivars();
             let target = ivars.target.borrow().clone().unwrap_or_default();
-            (ivars.on_end)((operation != NSDragOperation::None).then_some(target));
+            (ivars.events.ended)(
+                (operation != NSDragOperation::None).then_some(target),
+                pointer(),
+            );
         }
     }
 );
@@ -85,10 +96,13 @@ pub fn copy(text: &str) {
     write(&NSPasteboard::generalPasteboard(), text);
 }
 
-/// Bundle id of the front window's app below the pointer. Needs no permission.
-fn app_under_pointer() -> Option<String> {
-    let point =
-        objc2_core_graphics::CGEvent::location(objc2_core_graphics::CGEvent::new(None).as_deref());
+pub fn pointer() -> Point {
+    let point = CGEvent::location(CGEvent::new(None).as_deref());
+    (point.x, point.y)
+}
+
+/// Bundle id of the front window's app at a point. Needs no permission.
+fn app_at(point: Point) -> Option<String> {
     let list = CGWindowListCopyWindowInfo(
         CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
         0,
@@ -110,7 +124,7 @@ fn app_under_pointer() -> Option<String> {
             unsafe { &*Retained::as_ptr(&bounds).cast() };
         let (x, y) = (number(bounds, "X")?, number(bounds, "Y")?);
         let (w, h) = (number(bounds, "Width")?, number(bounds, "Height")?);
-        let inside = (x..x + w).contains(&point.x) && (y..y + h).contains(&point.y);
+        let inside = (x..x + w).contains(&point.0) && (y..y + h).contains(&point.1);
         let visible = number(&window, "kCGWindowAlpha")? > 0.0
             && (0.0..20.0).contains(&number(&window, "kCGWindowLayer")?);
         (inside && visible).then(|| number(&window, "kCGWindowOwnerPID"))?
@@ -127,7 +141,7 @@ pub fn start(
     options: Options,
     png: Vec<u8>,
     size: (f64, f64),
-    on_end: OnEnd,
+    events: Events,
 ) -> Result<(), String> {
     let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
     let window = view.window().ok_or("the window is closed")?;
@@ -168,7 +182,7 @@ pub fn start(
         options,
         target: RefCell::default(),
         text: RefCell::new(text),
-        on_end,
+        events,
     });
     let source: Retained<Source> = unsafe { msg_send![super(source), init] };
     content.beginDraggingSessionWithItems_event_source(

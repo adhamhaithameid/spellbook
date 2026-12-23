@@ -1,15 +1,24 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Motion, Settings, SkillFormat } from "./bindings";
+import { StylePicker } from "./StylePicker";
 
 export function SettingsPage(props: {
   settings: Settings;
+  reduced: boolean;
   onSave: (settings: Settings) => void;
 }) {
   const { settings } = props;
+  const page = useRef<HTMLElement>(null);
   const save = (change: Partial<Settings>) =>
     props.onSave({ ...settings, ...change });
   return (
-    <main className="page">
+    <main className="page" ref={page}>
+      <StylePicker
+        frame={page}
+        value={settings.card_style}
+        reduced={props.reduced}
+        onChange={(card_style) => save({ card_style })}
+      />
       <label>
         A skill card inserts
         <select

@@ -1,0 +1,186 @@
+import { CardModel } from "./card";
+import type { CardData } from "./icons";
+import { dusk, shadeNeeded } from "./shade";
+import { castSpell, trail } from "./spells";
+import { type CardStyle, STYLES, type StyleId, styleOf, W } from "./styles";
+import { Spring, World } from "./world";
+
+export interface Spell {
+  style: StyleId;
+  cards: CardData[];
+  reduced: boolean;
+  /** Card width in pixels. */
+  width: number;
+}
+
+/** The spell outside the panel: a trail while a card moves, fireworks where it lands. */
+export class Overlay {
+  /** Runs when the last light is gone. */
+  onEnd = () => {};
+  private world: World;
+  private style: CardStyle = STYLES[0] as CardStyle;
+  private spell?: Spell;
+  private models: CardModel[] = [];
+  private state: "idle" | "drag" | "drop" = "idle";
+  private at = { x: 0, y: 0 };
+  private seen?: { x: number; y: number; time: number };
+  private time = 0;
+  private size = new Spring();
+  private tilt = new Spring();
+  private power = new Spring();
+  private rest = 0;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.world = new World(canvas, false);
+    this.world.step = this.step;
+  }
+
+  /** A drag starts. The cards are made now, so that the drop does not wait. */
+  begin(spell: Spell) {
+    this.clear();
+    this.spell = spell;
+    this.style = styleOf(spell.style);
+    this.world.light(this.style);
+    this.state = "drag";
+    this.time = 0;
+    this.seen = undefined;
+    this.size.jump(spell.width * 1.1);
+    this.tilt.jump(-1.1);
+    this.power.jump(0);
+    if (spell.reduced) return;
+    this.models = spell.cards.slice(0, 3).map((data, i) => {
+      const model = new CardModel(this.style, data, 0.55);
+      model.group.scale.setScalar(spell.width / W);
+      model.group.rotation.set(-0.1, 0.16, -0.05 - i * 0.035);
+      model.group.visible = false;
+      this.world.scene.add(model.group);
+      return model;
+    });
+  }
+
+  move(x: number, y: number) {
+    if (this.state !== "drag") return;
+    const [px, py] = this.world.at(x, y);
+    const now = performance.now();
+    const { seen, spell } = this;
+    if (seen && spell && !spell.reduced) {
+      const dt = Math.max(now - seen.time, 8) / 1000;
+      const [vx, vy] = [(px - seen.x) / dt, (py - seen.y) / dt];
+      if (Math.hypot(vx, vy) > 40)
+        trail(this.world.fx, this.style, px, py, vx, vy);
+    }
+    this.seen = { x: px, y: py, time: now };
+    this.at = { x: px, y: py };
+    this.world.wake();
+  }
+
+  /** The card is accepted at this place. */
+  drop(x: number, y: number) {
+    const { spell } = this;
+    if (!spell || this.state === "drop") return;
+    const [px, py] = this.world.at(x, y);
+    this.at = { x: px, y: py };
+    this.state = "drop";
+    this.time = 0;
+    if (!spell.reduced) {
+      this.models.forEach((model, i) => {
+        model.group.position.set(px + i * 7, py + i * 6, -i * 6);
+      });
+      castSpell(this.world.fx, this.style, {
+        x: px,
+        y: py,
+        top: this.world.height / 2,
+        width: spell.width,
+      });
+    }
+    this.world.wake();
+  }
+
+  /** Nothing accepted the card. The light goes out. */
+  cancel() {
+    this.clear();
+    this.world.fx.clear();
+    this.world.wake();
+    this.onEnd();
+  }
+
+  dispose() {
+    this.clear();
+    this.world.dispose();
+  }
+
+  private clear() {
+    for (const model of this.models) model.dispose();
+    this.models = [];
+    this.spell = undefined;
+    this.state = "idle";
+    this.world.shade.set(0, 0, 1, 0);
+    this.world.ring.set({ drawn: 0, power: 0, turn: 0, size: 1 });
+  }
+
+  private step = (dt: number): boolean => {
+    const { spell, world, state } = this;
+    if (!spell) return false;
+    this.time += dt;
+    const t = this.time;
+    const { mesh } = world.ring;
+
+    if (spell.reduced) {
+      // No movement: a circle that comes and goes at the place of the drop.
+      if (state !== "drop") return false;
+      mesh.position.set(this.at.x, this.at.y, 0);
+      mesh.rotation.x = 0;
+      const power = Math.sin(Math.min(t / 0.7, 1) * Math.PI) * 0.9;
+      world.ring.set({ drawn: 1, power, turn: 0, size: spell.width * 1.5 });
+      if (t < 0.7) return true;
+      this.finish();
+      return false;
+    }
+
+    const dropped = state === "drop";
+    this.size.goal = spell.width * (dropped ? 2.9 : 1.75);
+    this.tilt.goal = dropped ? 0 : -1.1;
+    this.power.goal = dropped ? (t < 0.75 ? 1 : 0) : 0.75;
+    this.size.step(dt, 120, 15);
+    this.tilt.step(dt, 90, 15);
+    this.power.step(dt, 60, 15);
+    mesh.position.set(
+      this.at.x,
+      this.at.y - (dropped ? 0 : spell.width * 0.72),
+      0,
+    );
+    mesh.rotation.x = this.tilt.value;
+    this.rest += dt * (dropped ? 2.4 : 0.9);
+    world.ring.set({
+      drawn: dropped ? 1 : Math.min(t / 0.7, 1),
+      power: Math.max(this.power.value, 0),
+      turn: this.rest,
+      size: this.size.value,
+    });
+
+    world.shade.set(
+      this.at.x,
+      this.at.y + (dropped ? 120 : -60),
+      dropped ? 640 : 260,
+      shadeNeeded() *
+        (dropped
+          ? Math.max(dusk(t), 0.4 * Math.max(1 - t * 3, 0))
+          : Math.min(t / 0.7, 1) * 0.4),
+    );
+
+    if (!dropped) return true;
+    for (const [i, model] of this.models.entries()) {
+      const own = t - i * 0.07;
+      model.group.visible = own < 1.2;
+      if (own > 0 && model.cast(own)) model.group.visible = false;
+    }
+    if (t < 2.5 || world.fx.busy) return true;
+    this.finish();
+    return false;
+  };
+
+  private finish() {
+    this.clear();
+    this.onEnd();
+  }
+}

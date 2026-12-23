@@ -51,11 +51,24 @@ pub enum Motion {
     Reduced,
 }
 
+/// How the cards look and what they do when they are cast.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum CardStyle {
+    #[default]
+    Ticket,
+    Trading,
+    Arcane,
+    Tarot,
+    Desk,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct Settings {
     pub skill_format: SkillFormat,
     pub terminal_line_breaks: bool,
     pub motion: Motion,
+    pub card_style: CardStyle,
     pub hotkey: String,
 }
 
@@ -65,6 +78,7 @@ impl Default for Settings {
             skill_format: SkillFormat::Auto,
             terminal_line_breaks: false,
             motion: Motion::System,
+            card_style: CardStyle::Ticket,
             hotkey: "Alt+Space".into(),
         }
     }
@@ -412,5 +426,6 @@ mod tests {
         let settings = store.settings().unwrap();
         assert_eq!(settings.motion, Motion::Reduced);
         assert_eq!(settings.hotkey, "Alt+Space");
+        assert_eq!(settings.card_style, CardStyle::Ticket);
     }
 }

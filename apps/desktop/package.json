@@ -12,6 +12,7 @@
     "test:e2e": "tauri build --debug --no-bundle --features e2e && vitest run --project e2e"
   },
   "dependencies": {
+    "@spellbook/cards": "workspace:*",
     "@tauri-apps/api": "^2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

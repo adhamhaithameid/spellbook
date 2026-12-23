@@ -59,6 +59,7 @@ read -r x y w h <<<"$terminal_window"
 terminal="$((x + w / 2)) $((y + h / 2))"
 
 failed=0
+casts=0
 # cast <card number> <points>: opens the panel at the left edge and drags one card.
 cast() {
   local card=$1 panel
@@ -71,7 +72,9 @@ cast() {
   # The panel follows the pointer. If it did not move, it did not open again.
   if [[ $x -gt 12 || $y -lt 100 ]]; then echo "FAIL  the panel did not open at the pointer: $panel"; failed=1; fi
   screencapture -x "$out/panel-$card.png" || true
-  "$work/screen" drag $((x + 77 + 141 * (card - 1))) $((y + 180)) "$@"
+  "$work/screen" drag $((x + 54 + 74 * (card - 1))) $((y + 240)) "$@"
+  sleep 0.4
+  screencapture -x "$out/spell-$((++casts)).png" || true
   sleep 1
 }
 

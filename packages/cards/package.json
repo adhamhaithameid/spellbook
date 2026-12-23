@@ -1,9 +1,9 @@
 {
-  "name": "@spellbook/directions",
+  "name": "@spellbook/cards",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 6006",
     "build": "tsc && vite build"
   },
   "dependencies": {
@@ -15,5 +15,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
-  }
+  },
+  "exports": "./src/index.ts"
 }

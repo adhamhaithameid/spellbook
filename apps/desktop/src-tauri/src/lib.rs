@@ -1,5 +1,6 @@
 mod compose;
 mod drag;
+mod effects;
 mod shell;
 mod skills;
 mod skills_sh;
@@ -174,26 +175,45 @@ fn drag_cast(
     let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ns_window.cast() };
     let view = ns_window.contentView().ok_or("the window is empty")?;
     let handle = window.app_handle().clone();
-    drag::start(
+    // The overlay follows the card and never takes the drop.
+    effects::show(&handle, drag::pointer());
+    let mover = handle.clone();
+    let started = drag::start(
         &view,
         parts,
         options,
         png,
         (size.0.into(), size.1.into()),
-        Box::new(move |target| {
-            if let Some(target) = &target {
-                let recorded = handle
-                    .state::<App>()
-                    .store()
-                    .record_cast(&cards, target, "drag");
-                if let Err(error) = recorded {
-                    eprintln!("could not record the cast: {error}");
+        drag::Events {
+            moved: Box::new(move |point| effects::send(&mover, "spell-move", point)),
+            ended: Box::new(move |target, point| {
+                if let Some(target) = &target {
+                    let recorded = handle
+                        .state::<App>()
+                        .store()
+                        .record_cast(&cards, target, "drag");
+                    if let Err(error) = recorded {
+                        eprintln!("could not record the cast: {error}");
+                    }
+                    shell::hide(&handle);
+                    effects::send(&handle, "spell-drop", point);
+                } else {
+                    effects::send(&handle, "spell-cancel", point);
                 }
-                shell::hide(&handle);
-            }
-            let _ = handle.emit("drag-ended", target.is_some());
-        }),
-    )
+                let _ = handle.emit("drag-ended", target.is_some());
+            }),
+        },
+    );
+    if started.is_err() {
+        effects::hide(window.app_handle());
+    }
+    started
+}
+
+/// The overlay calls this when its last light is gone.
+#[tauri::command]
+fn hide_overlay(handle: AppHandle) {
+    effects::hide(&handle);
 }
 
 #[tauri::command]
@@ -225,6 +245,7 @@ fn commands() -> Builder<tauri::Wry> {
         copy_cast,
         drag_cast,
         hide,
+        hide_overlay,
     ])
 }
 
@@ -258,6 +279,7 @@ pub fn run() {
                 home,
                 store: Mutex::new(store),
             });
+            effects::setup(app)?;
             shell::setup(app, &hotkey)?;
             Ok(())
         })

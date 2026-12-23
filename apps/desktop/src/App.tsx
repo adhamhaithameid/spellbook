@@ -1,4 +1,5 @@
-import { listen } from "@tauri-apps/api/event";
+import type { Spell } from "@spellbook/cards";
+import { emitTo, listen } from "@tauri-apps/api/event";
 import {
   type KeyboardEvent,
   useCallback,
@@ -7,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import "./app.css";
 import {
   type Agent,
   commands,
@@ -34,8 +34,11 @@ import { PromptForm } from "./PromptForm";
 import { SettingsPage } from "./SettingsPage";
 import { Stack } from "./Stack";
 import { useMotion } from "./useMotion";
+import { useStage } from "./useStage";
 
 const LIMIT = 60;
+/** The picture that the system drags: its size, and the card inside it. */
+const PHOTO = { width: 210, height: 260, card: 132 };
 const VIEWS = { cards: "Cards", directory: "Get skills", settings: "Settings" };
 type View = keyof typeof VIEWS;
 
@@ -70,12 +73,13 @@ export default function App() {
       stop.then((off) => off());
     };
   }, [reload]);
-  useMotion(data?.settings.motion ?? "system");
+  const reduced = useMotion(data?.settings.motion ?? "system");
 
   if (!data) return <p role="status">{message || "Loading…"}</p>;
   return (
     <Loaded
       {...data}
+      reduced={reduced}
       reload={reload}
       message={message}
       setMessage={setMessage}
@@ -85,12 +89,14 @@ export default function App() {
 
 function Loaded(
   props: Data & {
+    reduced: boolean;
     reload: () => Promise<void>;
     message: string;
     setMessage: (message: string) => void;
   },
 ) {
-  const { skills, agents, library, settings, reload, setMessage } = props;
+  const { skills, agents, library, settings, reduced, reload, setMessage } =
+    props;
   const [view, setView] = useState<View>("cards");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -103,6 +109,15 @@ function Loaded(
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const stage = useStage({
+    host,
+    grid,
+    frame,
+    style: settings.card_style,
+    reduced,
+  });
 
   const cards = useMemo(() => buildCards(skills, library), [skills, library]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -114,8 +129,9 @@ function Loaded(
     () => [...new Set(cards.map((c) => c.category).filter(Boolean))].sort(),
     [cards],
   );
+  const inHand = !query.trim() && !filter;
   const found = useMemo(() => {
-    if (!query.trim() && !filter) return hand(cards, library);
+    if (inHand) return hand(cards, library);
     const [type, value] = filter.split(":");
     return search(
       cards.filter(
@@ -127,9 +143,11 @@ function Loaded(
       ),
       query,
     );
-  }, [cards, library, favourites, query, filter]);
+  }, [cards, library, favourites, query, filter, inHand]);
+  const shown = useMemo(() => found.slice(0, LIMIT), [found]);
 
-  const selected = selectedId ? byId.get(selectedId) : undefined;
+  // Like Spotlight, the first card is selected until the user selects another one.
+  const selected = (selectedId && byId.get(selectedId)) || found[0];
   const stack = stackIds.flatMap((id) => byId.get(id) ?? []);
 
   useEffect(() => {
@@ -137,11 +155,14 @@ function Loaded(
       setMessage("");
       input.current?.focus();
       input.current?.select();
+      stage?.deal();
     });
+    const landed = listen("drag-ended", () => stage?.land());
     return () => {
       stop.then((off) => off());
+      landed.then((off) => off());
     };
-  }, [setMessage]);
+  }, [setMessage, stage]);
 
   const run = async (action: () => Promise<unknown>, done = "") => {
     setBusy(true);
@@ -191,22 +212,46 @@ function Loaded(
   const drag = (chosen: Card[]) => {
     const cast = prepare(chosen);
     if (!cast) return;
+    const faces = (chosen.length === 1 ? chosen : cast.flat).map(
+      ({ id, kind, title, text }) => ({ id, kind, title, text }),
+    );
+    const { width, height, card } = PHOTO;
+    const spell: Spell = {
+      style: settings.card_style,
+      cards: faces,
+      reduced,
+      width: card,
+    };
+    emitTo("overlay", "spell", spell);
     commands
-      .dragCast(cast.parts, cast.ids, dragImage(cast.flat), DRAG_SIZE)
-      .catch((error) => setMessage(String(error)));
+      .dragCast(
+        cast.parts,
+        cast.ids,
+        stage?.photo(faces, width, height, card) ?? dragImage(cast.flat),
+        stage ? [width, height] : DRAG_SIZE,
+      )
+      .then(
+        () => stage?.lift(cast.ids),
+        (error) => setMessage(String(error)),
+      );
   };
 
   const copy = (chosen: Card[]) => {
     const cast = prepare(chosen);
     if (!cast) return;
     commands.copyCast(cast.parts, cast.ids).then(
-      () => setMessage("Copied. Paste it into your agent."),
+      () => {
+        setMessage("Copied. Paste it into your agent.");
+        for (const id of cast.ids) stage?.cast(id);
+      },
       (error) => setMessage(String(error)),
     );
   };
 
-  const addToStack = (card: Card) =>
+  const addToStack = (card: Card) => {
     setStackIds((ids) => (ids.includes(card.id) ? ids : [...ids, card.id]));
+    stage?.join(card.id);
+  };
 
   const onSearchKey = (event: KeyboardEvent) => {
     if (event.key === "ArrowDown") {
@@ -259,54 +304,58 @@ function Loaded(
       {view === "settings" && (
         <SettingsPage
           settings={settings}
+          reduced={reduced}
           onSave={(next) => run(() => commands.saveSettings(next), "Saved.")}
         />
       )}
-      {view === "cards" && (
-        <main className="cards">
-          <div className="browse">
-            <div className="bar">
-              <input
-                ref={input}
-                type="search"
-                aria-label="Search cards"
-                placeholder={`Search ${cards.length} cards`}
-                // biome-ignore lint/a11y/noAutofocus: a launcher starts in its search field
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onSearchKey}
-              />
-              <select
-                aria-label="Filter"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="">All cards</option>
-                <option value="favourites">Favourites</option>
-                <option value="kind:prompt">Prompts</option>
-                <option value="kind:skill">Skills</option>
-                <option value="kind:combo">Combos</option>
-                {categories.map((c) => (
-                  <option key={c} value={`category:${c}`}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditing({ id: "", title: "", body: "", category: "" })
-                }
-              >
-                New prompt
-              </button>
-            </div>
+      {/* The page stays in place, so that its 3D cards do not load again. */}
+      <main className="cards" hidden={view !== "cards"} ref={host}>
+        <div className="browse">
+          <div className="bar">
+            <input
+              ref={input}
+              type="search"
+              aria-label="Search cards"
+              placeholder={`Search ${cards.length} cards`}
+              // biome-ignore lint/a11y/noAutofocus: a launcher starts in its search field
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onSearchKey}
+            />
+            <select
+              aria-label="Filter"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">All cards</option>
+              <option value="favourites">Favourites</option>
+              <option value="kind:prompt">Prompts</option>
+              <option value="kind:skill">Skills</option>
+              <option value="kind:combo">Combos</option>
+              {categories.map((c) => (
+                <option key={c} value={`category:${c}`}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() =>
+                setEditing({ id: "", title: "", body: "", category: "" })
+              }
+            >
+              New prompt
+            </button>
+          </div>
+          <div className="frame" ref={frame}>
             <CardGrid
               ref={grid}
-              label={query || filter ? "Results" : "Hand"}
-              cards={found.slice(0, LIMIT)}
-              selected={selectedId}
+              stage={stage}
+              hand={inHand}
+              label={inHand ? "Hand" : "Results"}
+              cards={shown}
+              selected={selected?.id}
               favourites={favourites}
               onSelect={(card) => {
                 setSelectedId(card.id);
@@ -321,61 +370,61 @@ function Loaded(
               <p>{found.length - LIMIT} more. Type to narrow the list.</p>
             )}
           </div>
-          {editing ? (
-            <PromptForm
-              key={editing.id}
-              prompt={editing}
-              categories={categories}
-              onCancel={() => setEditing(undefined)}
-              onSave={(prompt) =>
-                run(async () => {
-                  const saved = await commands.savePrompt(prompt);
-                  setSelectedId(`prompt:${saved.id}`);
-                  setEditing(undefined);
-                }, "Saved.")
+        </div>
+        {editing ? (
+          <PromptForm
+            key={editing.id}
+            prompt={editing}
+            categories={categories}
+            onCancel={() => setEditing(undefined)}
+            onSave={(prompt) =>
+              run(async () => {
+                const saved = await commands.savePrompt(prompt);
+                setSelectedId(`prompt:${saved.id}`);
+                setEditing(undefined);
+              }, "Saved.")
+            }
+          />
+        ) : (
+          selected && (
+            <Details
+              key={selected.id}
+              card={selected}
+              names={blanks(flatSelected)}
+              parts={toParts(flatSelected, values)}
+              values={values}
+              agents={agents}
+              favourite={favourites.has(selected.id)}
+              onValue={(name, value) =>
+                setValues((old) => ({ ...old, [name]: value }))
               }
+              onCopy={() => copy([selected])}
+              onStack={() => addToStack(selected)}
+              onEdit={setEditing}
+              run={run}
             />
-          ) : (
-            selected && (
-              <Details
-                key={selected.id}
-                card={selected}
-                names={blanks(flatSelected)}
-                parts={toParts(flatSelected, values)}
-                values={values}
-                agents={agents}
-                favourite={favourites.has(selected.id)}
-                onValue={(name, value) =>
-                  setValues((old) => ({ ...old, [name]: value }))
-                }
-                onCopy={() => copy([selected])}
-                onStack={() => addToStack(selected)}
-                onEdit={setEditing}
-                run={run}
-              />
-            )
-          )}
-          {stack.length > 0 && (
-            <Stack
-              cards={stack}
-              onChange={(next) => setStackIds(next.map((c) => c.id))}
-              onDrag={() => drag(stack)}
-              onCopy={() => copy(stack)}
-              onSave={(name) =>
-                run(async () => {
-                  // A combo holds plain cards, so that a combo never contains itself.
-                  await commands.saveCombo({
-                    id: "",
-                    name,
-                    cards: flatten(stack, cards).map((c) => c.id),
-                  });
-                  setStackIds([]);
-                }, "Saved.")
-              }
-            />
-          )}
-        </main>
-      )}
+          )
+        )}
+        {stack.length > 0 && (
+          <Stack
+            cards={stack}
+            onChange={(next) => setStackIds(next.map((c) => c.id))}
+            onDrag={() => drag(stack)}
+            onCopy={() => copy(stack)}
+            onSave={(name) =>
+              run(async () => {
+                // A combo holds plain cards, so that a combo never contains itself.
+                await commands.saveCombo({
+                  id: "",
+                  name,
+                  cards: flatten(stack, cards).map((c) => c.id),
+                });
+                setStackIds([]);
+              }, "Saved.")
+            }
+          />
+        )}
+      </main>
     </div>
   );
 }

@@ -172,6 +172,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@spellbook/cards':
+        specifier: workspace:*
+        version: link:../../packages/cards
       '@tauri-apps/api':
         specifier: ^2
         version: 2.13.0
@@ -216,7 +219,7 @@ importers:
         specifier: ^9.33.1
         version: 9.33.1(bare-buffer@3.7.4)(supports-color@7.2.0)
 
-  design/directions:
+  packages/cards:
     dependencies:
       '@phosphor-icons/core':
         specifier: ^2.1.1

@@ -38,7 +38,7 @@ jobs:
         env:
           DRAG_OUTPUT: ${{ runner.temp }}/drag
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: success() || failure()
         with:
           name: drag-screenshots
           path: ${{ runner.temp }}/drag

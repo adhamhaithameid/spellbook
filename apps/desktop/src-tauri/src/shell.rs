@@ -1,9 +1,10 @@
 //! The panel, the menu bar icon and the global hotkey.
 use tauri::{
-    App, AppHandle, Emitter, LogicalPosition, LogicalSize, WebviewUrl, Wry,
+    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, Wry,
     menu::{Menu, MenuItem},
     plugin::TauriPlugin,
     tray::TrayIconBuilder,
+    window::{Effect, EffectState, EffectsBuilder},
 };
 use tauri_nspanel::{
     CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
@@ -11,7 +12,7 @@ use tauri_nspanel::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const PANEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize::new(720.0, 460.0);
+const SIZE: LogicalSize<f64> = LogicalSize::new(760.0, 500.0);
 
 tauri_panel! {
     panel!(SpellPanel {
@@ -55,6 +56,13 @@ pub fn setup(app: &mut App, hotkey: &str) -> Result<(), Box<dyn std::error::Erro
             w.decorations(false)
                 .visible(false)
                 .disable_drag_drop_handler()
+                .effects(
+                    EffectsBuilder::new()
+                        .effect(Effect::Popover)
+                        .state(EffectState::Active)
+                        .radius(14.0)
+                        .build(),
+                )
         })
         .build()?;
     if cfg!(feature = "e2e") {
@@ -95,7 +103,8 @@ pub fn show(handle: &AppHandle) {
     let Ok(panel) = handle.get_webview_panel(PANEL) else {
         return;
     };
-    if let Some(window) = panel.to_window() {
+    // `panel.to_window()` is not a getter: it turns the panel into a plain window for good.
+    if let Some(window) = handle.get_webview_window(PANEL) {
         if let Some(position) = near_pointer(handle) {
             let _ = window.set_position(position);
         }
