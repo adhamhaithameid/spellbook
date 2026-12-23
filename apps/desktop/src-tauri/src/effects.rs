@@ -96,6 +96,11 @@ pub fn hide(handle: &AppHandle) {
 
 /// Tells the overlay where the card is. `event` is `spell-move` or `spell-drop`.
 pub fn send(handle: &AppHandle, event: &str, point: (f64, f64)) {
+    if event == "spell-drop" {
+        // The panel is gone now. Keep the overlay in front of the app that got the text.
+        show(handle, point);
+        log(handle, "at the drop");
+    }
     let area = cover(handle, point);
     let local = Point {
         x: point.0 - area.x,
@@ -104,6 +109,15 @@ pub fn send(handle: &AppHandle, event: &str, point: (f64, f64)) {
     if let Err(error) = handle.emit_to(OVERLAY, event, local) {
         eprintln!("could not send {event}: {error}");
     }
+}
+
+/// Where the overlay really is, for a bug report.
+pub fn log(handle: &AppHandle, when: &str) {
+    let visible = handle.get_webview_panel(OVERLAY).map(|p| p.is_visible());
+    let place = handle
+        .get_webview_window(OVERLAY)
+        .map(|w| (w.outer_position().ok(), w.outer_size().ok()));
+    eprintln!("overlay {when}: visible {:?}, {place:?}", visible.ok());
 }
 
 /// Moves the overlay when the card goes to another display.
@@ -129,8 +143,9 @@ fn cover(handle: &AppHandle, point: (f64, f64)) -> Area {
         })
         .find(|area| area.holds(point));
     if let (Some(area), Some(window)) = (area, handle.get_webview_window(OVERLAY)) {
-        let _ = window.set_position(LogicalPosition::new(area.x, area.y));
+        // Size first: a Mac window keeps its bottom edge and grows upwards.
         let _ = window.set_size(LogicalSize::new(area.width, area.height));
+        let _ = window.set_position(LogicalPosition::new(area.x, area.y));
         *covered = area;
     }
     *covered

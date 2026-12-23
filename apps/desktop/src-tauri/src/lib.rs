@@ -177,6 +177,7 @@ fn drag_cast(
     let handle = window.app_handle().clone();
     // The overlay follows the card and never takes the drop.
     effects::show(&handle, drag::pointer());
+    effects::log(&handle, "at the start");
     let mover = handle.clone();
     let started = drag::start(
         &view,
@@ -287,9 +288,9 @@ pub fn run() {
                 home,
                 store: Mutex::new(store),
             });
-            effects::setup(app)?;
             drag::warm_up();
             shell::setup(app, &hotkey)?;
+            effects::setup(app)?;
             Ok(())
         })
         .run(tauri::generate_context!())

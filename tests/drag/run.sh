@@ -79,7 +79,7 @@ cast() {
   screencapture -x "$out/panel-$card.png" || true
   casts=$((casts + 1))
   # The card is over the target now and the button is still down.
-  (sleep 1.35; screencapture -x "$out/drag-$casts.png") &
+  (sleep 1.2; "$work/screen" list spellbook | tr -d "\n" | tr -s " " | sed "s/^/while dragging: /" >>"$work/windows.log"; echo >>"$work/windows.log"; screencapture -x "$out/drag-$casts.png") &
   "$work/screen" drag $((x + card_x)) $((y + card_y)) "$@"
   sleep 0.4
   screencapture -x "$out/spell-$casts.png" || true
