@@ -16,3 +16,9 @@ graphify-out/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Site tests and design checks
+test-results/
+playwright-report/
+apps/site/.taste-skill/*
+!apps/site/.taste-skill/waivers.json

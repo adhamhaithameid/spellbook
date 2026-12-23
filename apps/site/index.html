@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" data-type="software" data-style="ticket">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spellbook: AI skill and prompt cards for Mac</title>
+    <meta name="description" content="Spellbook is a free macOS app that keeps your AI skills and prompts as 3D cards. Drag a card into an app and its text goes in." />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Spellbook: AI skill and prompt cards for Mac" />
+    <meta property="og:description" content="Spellbook is a free macOS app that keeps your AI skills and prompts as 3D cards. Drag a card into an app and its text goes in." />
+    <meta property="og:image" content="./share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111113" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      document.documentElement.classList.add("m-enter");
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <!-- nav -->
+    <main id="top">
+      <section class="hero ground-alt" data-enter>
+        <div class="wrap">
+          <div class="intro">
+            <h1>AI skill and prompt cards for your Mac</h1>
+            <div>
+              <p class="lead">Spellbook keeps your AI skills and prompts as 3D cards. Drag a card into an app, let go, and its text is in the box.</p>
+              <p class="btn-row">
+                <a class="btn btn--primary" href="https://github.com/adhamhaithameid/spellbook">Get Spellbook on GitHub</a>
+                <a class="btn btn--secondary" href="./install.html">See the install steps</a>
+              </p>
+              <p class="note">Free and open source. In development: you build it from source today.</p>
+            </div>
+          </div>
+          <div class="table">
+            <div class="chat" id="chat">
+              <div class="chat__bar">
+                <label for="message">Your message to an AI app</label>
+                <button class="text-btn" type="button" id="clear" hidden>Clear the text</button>
+              </div>
+              <textarea id="message" rows="5" spellcheck="false" placeholder="Drag a card into this box and let go. With the keyboard: choose a card and press Enter."></textarea>
+              <p class="hidden" role="status" id="cast-status"></p>
+            </div>
+            <div class="hands" id="hands">
+            <ul class="hand" data-hand="left" aria-label="Skills">
+              <li><!-- card button tdd --></li>
+              <li><!-- card button frontend --></li>
+              <li><!-- card button ship --></li>
+              <li><!-- card button review --></li>
+              <li><!-- card button docs --></li>
+            </ul>
+            <ul class="hand" data-hand="right" aria-label="Prompts">
+              <li><!-- card button cause --></li>
+              <li><!-- card button change --></li>
+              <li><!-- card button plan --></li>
+              <li><!-- card button explain --></li>
+              <li><!-- card button simpler --></li>
+            </ul>
+            </div>
+            <fieldset class="segments">
+              <legend class="hidden">Card style</legend>
+              <label><input type="radio" name="style" value="ticket" checked />Spell ticket</label>
+              <label><input type="radio" name="style" value="trading" />Trading cards</label>
+              <label><input type="radio" name="style" value="arcane" />Arcane</label>
+              <label><input type="radio" name="style" value="tarot" />Tarot</label>
+              <label><input type="radio" name="style" value="desk" />Paper desk</label>
+            </fieldset>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="panel">
+        <div class="wrap">
+          <div class="head">
+            <h2>The Spellbook panel opens at your pointer</h2>
+            <p>Press <kbd>⌥ Space</kbd> or use the menu bar icon. Search your cards, fill in the blanks, then drag. Eight starter prompts are included.</p>
+          </div>
+          <div class="app">
+            <div class="app__list">
+              <label class="field field--row">Search<input type="search" id="search" autocomplete="off" /></label>
+              <ul class="grid" id="results" aria-label="Prompts">
+                <li><!-- card button tests aria-pressed="true" --></li>
+                <li><!-- card button cause aria-pressed="false" --></li>
+                <li><!-- card button change aria-pressed="false" --></li>
+                <li><!-- card button explain aria-pressed="false" --></li>
+                <li><!-- card button plan aria-pressed="false" --></li>
+                <li><!-- card button simpler aria-pressed="false" --></li>
+                <li><!-- card button access aria-pressed="false" --></li>
+                <li><!-- card button senior aria-pressed="false" --></li>
+              </ul>
+              <p class="empty" id="empty" hidden>No card has these words.</p>
+            </div>
+            <div class="app__details" id="details">
+              <h3 id="details-title">Write tests first</h3>
+              <div id="blanks">
+                <label class="field">behaviour<input value="the empty basket" autocomplete="off" /></label>
+              </div>
+              <pre id="preview"><!-- text chat tests --></pre>
+              <div class="app__foot">
+                <span role="status" id="copy-status"></span>
+                <button class="btn btn--secondary" type="button" id="copy">Copy the text</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="styles">
+        <div class="wrap">
+          <div class="head">
+            <h2>Five card styles</h2>
+            <p>Each style has its own paper, light and spell. Choose one here and every card on this page changes.</p>
+          </div>
+          <div class="styles" role="radiogroup" aria-label="Card style for the page">
+            <label class="style">
+              <span class="style__name"><input type="radio" name="big-style" value="ticket" checked />Spell ticket</span>
+              <span class="style__idea">A card with a stub. A cast tears it off.</span>
+              <!-- card span cause data-style="ticket" aria-hidden="true" -->
+            </label>
+            <label class="style">
+              <span class="style__name"><input type="radio" name="big-style" value="trading" />Trading cards</span>
+              <span class="style__idea">Thick stock, foil details and bright light.</span>
+              <!-- card span frontend data-style="trading" aria-hidden="true" -->
+            </label>
+            <label class="style">
+              <span class="style__name"><input type="radio" name="big-style" value="arcane" />Arcane</span>
+              <span class="style__idea">A page from an old book, held by wax.</span>
+              <!-- card span plan data-style="arcane" aria-hidden="true" -->
+            </label>
+            <label class="style">
+              <span class="style__name"><input type="radio" name="big-style" value="tarot" />Tarot</span>
+              <span class="style__idea">An engraved emblem that turns over.</span>
+              <!-- card span review data-style="tarot" aria-hidden="true" -->
+            </label>
+            <label class="style">
+              <span class="style__name"><input type="radio" name="big-style" value="desk" />Paper desk</span>
+              <span class="style__idea">Index cards, a clip and a ticket punch.</span>
+              <!-- card span simpler data-style="desk" aria-hidden="true" -->
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ground-alt" id="fits">
+        <div class="wrap">
+          <div class="head">
+            <h2>Text that fits the app</h2>
+            <p>The same two cards, dropped in three places. A terminal gets one line, because a line break there can act as Enter.</p>
+          </div>
+          <div class="split">
+            <div class="windows">
+              <div class="window">
+                <h3>Chat app</h3>
+                <pre><!-- text chat tdd simpler --></pre>
+              </div>
+              <div class="window">
+                <h3>Coding agent</h3>
+                <pre><!-- text agent tdd simpler --></pre>
+              </div>
+              <div class="window window--terminal">
+                <h3>Terminal</h3>
+                <pre><!-- text terminal tdd simpler --></pre>
+              </div>
+            </div>
+            <ul class="hand pair" data-hand="right" aria-hidden="true">
+              <li><!-- card div tdd --></li>
+              <li><!-- card div simpler --></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ground-alt" id="skills">
+        <div class="wrap">
+          <div class="head">
+            <h2>Skills from five coding agents</h2>
+            <p>Spellbook reads the skills that are already on your Mac. Turn each one on or off per agent. Find and install more from skills.sh.</p>
+          </div>
+          <table class="matrix">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">
+                  <span id="skill-tdd">tdd</span>
+                  <!-- card div tdd aria-hidden="true" -->
+                </th>
+                <th scope="col">
+                  <span id="skill-frontend">frontend-design</span>
+                  <!-- card div frontend aria-hidden="true" -->
+                </th>
+                <th scope="col">
+                  <span id="skill-review">code-review</span>
+                  <!-- card div review aria-hidden="true" -->
+                </th>
+                <th scope="col">
+                  <span id="skill-docs">write-docs</span>
+                  <!-- card div docs aria-hidden="true" -->
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" id="agent-0">Claude Code</th>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-tdd agent-0" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-frontend agent-0" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-review agent-0" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-docs agent-0" checked /></td>
+              </tr>
+              <tr>
+                <th scope="row" id="agent-1">Codex</th>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-tdd agent-1" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-frontend agent-1" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-review agent-1" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-docs agent-1" /></td>
+              </tr>
+              <tr>
+                <th scope="row" id="agent-2">Cursor</th>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-tdd agent-2" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-frontend agent-2" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-review agent-2" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-docs agent-2" /></td>
+              </tr>
+              <tr>
+                <th scope="row" id="agent-3">Gemini CLI</th>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-tdd agent-3" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-frontend agent-3" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-review agent-3" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-docs agent-3" /></td>
+              </tr>
+              <tr>
+                <th scope="row" id="agent-4">OpenCode</th>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-tdd agent-4" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-frontend agent-4" /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-review agent-4" checked /></td>
+                <td><input type="checkbox" class="switch" aria-labelledby="skill-docs agent-4" checked /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="combos">
+        <div class="wrap">
+          <div class="head">
+            <h2>Combos of cards you use together</h2>
+            <p>Stack cards, set the order and save them as one card. Move a card here to see the text change.</p>
+          </div>
+          <div class="split">
+            <ol class="stack" id="stack" aria-label="Cards in the combo">
+              <li data-id="tdd">
+                <!-- card div tdd aria-hidden="true" -->
+                <span class="order">
+                  <button class="round" type="button" data-move="-1" aria-label="Move tdd earlier"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+                  <button class="round" type="button" data-move="1" aria-label="Move tdd later"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+                </span>
+              </li>
+              <li data-id="tests">
+                <!-- card div tests aria-hidden="true" -->
+                <span class="order">
+                  <button class="round" type="button" data-move="-1" aria-label="Move Write tests first earlier"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+                  <button class="round" type="button" data-move="1" aria-label="Move Write tests first later"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+                </span>
+              </li>
+              <li data-id="change">
+                <!-- card div change aria-hidden="true" -->
+                <span class="order">
+                  <button class="round" type="button" data-move="-1" aria-label="Move Review my change earlier"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+                  <button class="round" type="button" data-move="1" aria-label="Move Review my change later"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+                </span>
+              </li>
+            </ol>
+            <div class="window window--tall">
+              <h3>What a coding agent gets</h3>
+              <pre id="combo-text" aria-live="polite"><!-- text agent tdd tests change --></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="questions">
+        <div class="wrap">
+          <div class="head">
+            <h2>Questions about Spellbook</h2>
+          </div>
+          <div class="split">
+            <div class="faq">
+            <div>
+              <h3>Can I download the app?</h3>
+              <p>Not yet. There is no signed download. Spellbook is in development, and today you build it from source.</p>
+            </div>
+            <div>
+              <h3>Does a card press Enter for me?</h3>
+              <p>No. A cast only adds text. You read it first, and you press Enter yourself.</p>
+            </div>
+            <div>
+              <h3>Where are my prompts stored?</h3>
+              <p>On your Mac, in a local SQLite file. There is no account and no telemetry. Spellbook goes online only for skills.sh, when you search, install or update skills.</p>
+            </div>
+            <div>
+              <h3>Which apps are tested?</h3>
+              <p>We test real mouse drags on macOS 15 and later, into a text view and into Terminal. Drags into apps that need a sign-in are not tested yet.</p>
+            </div>
+            <div>
+              <h3>Can I use Spellbook with no motion, or with only the keyboard?</h3>
+              <p>Yes to both. Every feature works with motion off. Arrow keys move between cards, Enter copies a card and Space adds it to a stack.</p>
+            </div>
+            <div>
+              <h3>Is there a version for Windows or Linux?</h3>
+              <p>Later. The macOS app comes first, and there is no date for the others.</p>
+            </div>
+          </div>
+            <div class="ask" aria-hidden="true"><!-- card div explain --></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="closing" id="get">
+      <div class="wrap">
+        <div class="close">
+          <div>
+            <h2>Build Spellbook on your Mac</h2>
+            <p>The source is public and free to use. The install page has each command.</p>
+            <p class="btn-row"><a class="btn btn--primary" href="https://github.com/adhamhaithameid/spellbook">Get Spellbook on GitHub</a></p>
+          </div>
+          <ul class="hand" data-hand="left" aria-hidden="true">
+            <li><!-- card div cause data-style="desk" --></li>
+            <li><!-- card div tdd data-style="tarot" --></li>
+            <li><!-- card div ship data-style="ticket" --></li>
+            <li><!-- card div explain data-style="trading" --></li>
+            <li><!-- card div docs data-style="arcane" --></li>
+          </ul>
+        </div>
+        <div class="directory">
+          <!-- footer -->
+          <p class="legal">Spellbook is open source under the MIT licence. Product names belong to their owners.</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -533,6 +533,7 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-41 | The app chrome follows macOS: system font, system material, system controls. The cards are the only decoration                          | **DECIDED**                    | Owner decision 2026-12-23: use the Apple design system.                                                                  |
 | D-42 | The hand of five is now two hands: skills and groups with a skill on the left, prompts and groups of prompts on the right. Changes D-30 | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
 | D-43 | A card that is ready or dragged has energy around it. It stays a card until the drop, then it becomes a block of text at once           | **DECIDED**                    | Owner decision 2026-12-23: like the moment a duel card activates. No Yu-Gi-Oh art, names or layout.                      |
+| D-44 | The website is plain Vite and TypeScript in `apps/site`, with the real 3D cards. Replaces D-10                                          | **DECIDED**                    | Agent decision 2026-12-24: two static pages do not need a framework. The host is still open.                             |
 
 ---
 

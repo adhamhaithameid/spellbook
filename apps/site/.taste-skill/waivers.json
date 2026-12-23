@@ -1,0 +1,27 @@
+[
+  {
+    "check": "moment-none",
+    "target": "(the page)",
+    "reason": "Owner decision: the playable 3D hero is the one effect of the page, so no second moment is dealt."
+  },
+  {
+    "check": "shader-lint",
+    "target": "sampler3D",
+    "reason": "This is the type keyword in three.js's own shader source, not a variable name. The cards draw in Chromium, WebKit and Firefox."
+  },
+  {
+    "check": "shader-lint",
+    "target": "sampler2DShadow",
+    "reason": "This is the type keyword in three.js's own shader source, not a variable name. The cards draw in Chromium, WebKit and Firefox."
+  },
+  {
+    "check": "shader-lint",
+    "target": "\"common\"",
+    "reason": "This is the three.js include line, which three.js replaces before the browser compiles the shader."
+  },
+  {
+    "check": "hidden-content",
+    "target": "ul.hand:nth-of-type(1)",
+    "reason": "The 3D card shows this text on the canvas over the element. The text stays for screen readers, and without WebGL it is visible."
+  }
+]
