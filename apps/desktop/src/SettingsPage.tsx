@@ -6,6 +6,8 @@ export function SettingsPage(props: {
   settings: Settings;
   reduced: boolean;
   onSave: (settings: Settings) => void;
+  onExport: () => void;
+  onImport: () => void;
 }) {
   const { settings } = props;
   const page = useRef<HTMLElement>(null);
@@ -50,6 +52,26 @@ export function SettingsPage(props: {
           />
         </label>
         <Hotkey value={settings.hotkey} onSave={(hotkey) => save({ hotkey })} />
+      </div>
+      <h2>Prompts</h2>
+      <div className="group">
+        <div className="row">
+          <span>
+            Your prompts as a file
+            <small>
+              For a backup, another Mac or another person. An import never
+              changes a prompt that you have.
+            </small>
+          </span>
+          <span className="actions">
+            <button type="button" onClick={props.onImport}>
+              Import
+            </button>
+            <button type="button" onClick={props.onExport}>
+              Export
+            </button>
+          </span>
+        </div>
       </div>
       <h2>Magic</h2>
       <div className="group">

@@ -33,6 +33,31 @@ pub struct Prompt {
     pub category: String,
 }
 
+/// The version of the prompt file. Increase it when an older app cannot read the file.
+const FILE_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct PromptFile {
+    spellbook: u32,
+    prompts: Vec<SharedPrompt>,
+}
+
+/// A prompt without its id, which has a meaning on one Mac only.
+#[derive(Serialize, Deserialize)]
+struct SharedPrompt {
+    title: String,
+    text: String,
+    #[serde(default)]
+    category: String,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Type)]
+pub struct Imported {
+    pub added: u32,
+    /// Prompts that were already here.
+    pub skipped: u32,
+}
+
 /// Cards are ids such as `skill:tdd` and `prompt:<uuid>`, top card first.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct Combo {
@@ -179,6 +204,62 @@ impl Store {
             )
             .map_err(|e| e.to_string())?;
         Ok(prompt)
+    }
+
+    /// Every prompt as JSON, for a backup or another person.
+    pub fn export_prompts(&self) -> std::result::Result<String, String> {
+        let prompts = self
+            .library()
+            .map_err(|e| e.to_string())?
+            .prompts
+            .into_iter()
+            .map(|p| SharedPrompt {
+                title: p.title,
+                text: p.body,
+                category: p.category,
+            })
+            .collect();
+        serde_json::to_string_pretty(&PromptFile {
+            spellbook: FILE_VERSION,
+            prompts,
+        })
+        .map_err(|e| e.to_string())
+    }
+
+    /// Adds the prompts of a file. It never changes a prompt that is already here.
+    /// A file with one bad prompt adds nothing.
+    pub fn import_prompts(&self, json: &str) -> std::result::Result<Imported, String> {
+        let file: PromptFile = serde_json::from_str(json)
+            .map_err(|e| format!("This is not a Spellbook prompt file: {e}"))?;
+        if file.spellbook > FILE_VERSION {
+            return Err("This file is from a newer version of Spellbook.".into());
+        }
+        let text = |e: rusqlite::Error| e.to_string();
+        let mut known: std::collections::HashSet<(String, String)> = self
+            .library()
+            .map_err(text)?
+            .prompts
+            .into_iter()
+            .map(|p| (p.title, p.body))
+            .collect();
+        let mut result = Imported::default();
+        // Dropping the transaction before the commit undoes everything.
+        let change = self.0.unchecked_transaction().map_err(text)?;
+        for prompt in file.prompts {
+            if known.insert((prompt.title.trim().into(), prompt.text.clone())) {
+                self.save_prompt(Prompt {
+                    id: String::new(),
+                    title: prompt.title,
+                    body: prompt.text,
+                    category: prompt.category,
+                })?;
+                result.added += 1;
+            } else {
+                result.skipped += 1;
+            }
+        }
+        change.commit().map_err(text)?;
+        Ok(result)
     }
 
     pub fn delete_prompt(&self, id: &str) -> Result<()> {
@@ -412,6 +493,51 @@ mod tests {
             .unwrap();
         store.record_cast(&["new".into()], "", "drag").unwrap();
         assert_eq!(store.library().unwrap().ranked, ["new", "old"]);
+    }
+
+    #[test]
+    fn exported_prompts_come_back_once() {
+        let from = store();
+        let count = from.library().unwrap().prompts.len() as u32;
+        let file = from.export_prompts().unwrap();
+        assert!(!file.contains("\"id\""));
+        let to = store();
+        for prompt in to.library().unwrap().prompts {
+            to.delete_prompt(&prompt.id).unwrap();
+        }
+        let all = Imported {
+            added: count,
+            skipped: 0,
+        };
+        assert_eq!(to.import_prompts(&file).unwrap(), all);
+        let none = Imported {
+            added: 0,
+            skipped: count,
+        };
+        assert_eq!(to.import_prompts(&file).unwrap(), none);
+        let texts = |s: &Store| {
+            let mut all: Vec<_> = s.library().unwrap().prompts;
+            all.sort_by(|a, b| a.title.cmp(&b.title));
+            all.into_iter()
+                .map(|p| (p.title, p.body, p.category))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(texts(&from), texts(&to));
+    }
+
+    #[test]
+    fn a_bad_prompt_file_adds_nothing() {
+        let store = store();
+        let before = store.library().unwrap().prompts.len();
+        for bad in [
+            "hello",
+            "{}",
+            r#"{"spellbook":2,"prompts":[]}"#,
+            r#"{"spellbook":1,"prompts":[{"title":"Good","text":"x"},{"title":" ","text":"y"}]}"#,
+        ] {
+            assert!(store.import_prompts(bad).is_err(), "{bad}");
+        }
+        assert_eq!(store.library().unwrap().prompts.len(), before);
     }
 
     #[test]

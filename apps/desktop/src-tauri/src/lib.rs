@@ -1,6 +1,7 @@
 mod compose;
 mod drag;
 mod effects;
+mod files;
 mod shell;
 mod skills;
 mod skills_sh;
@@ -12,7 +13,7 @@ use std::{
 };
 
 use compose::{Options, Part, Target};
-use store::{Combo, Library, Prompt, Settings, Store};
+use store::{Combo, Imported, Library, Prompt, Settings, Store};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_specta::{Builder, collect_commands};
 
@@ -100,6 +101,32 @@ fn save_prompt(app: State<App>, prompt: Prompt) -> Answer<Prompt> {
 #[tauri::command(async)]
 fn delete_prompt(app: State<App>, id: String) -> Answer {
     app.store().delete_prompt(&id).map_err(text)
+}
+
+/// Saves every prompt to a file that the user chooses. `false` if the user cancels.
+/// Sync, because a macOS dialog needs the main thread.
+#[tauri::command]
+fn export_prompts(app: State<App>) -> Answer<bool> {
+    let Some(path) = files::choose_new("Spellbook prompts.json") else {
+        return Ok(false);
+    };
+    let json = app.store().export_prompts()?;
+    std::fs::write(path, json).map_err(text)?;
+    Ok(true)
+}
+
+/// Adds the prompts of a file that the user chooses. Nothing if the user cancels.
+#[tauri::command]
+fn import_prompts(app: State<App>) -> Answer<Option<Imported>> {
+    const LARGEST: u64 = 20_000_000;
+    let Some(path) = files::choose_existing() else {
+        return Ok(None);
+    };
+    if std::fs::metadata(&path).map_err(text)?.len() > LARGEST {
+        return Err("This file is too large for a prompt file.".into());
+    }
+    let json = std::fs::read_to_string(path).map_err(text)?;
+    app.store().import_prompts(&json).map(Some)
 }
 
 #[tauri::command(async)]
@@ -242,6 +269,8 @@ fn commands() -> Builder<tauri::Wry> {
         library,
         save_prompt,
         delete_prompt,
+        export_prompts,
+        import_prompts,
         save_combo,
         delete_combo,
         set_favourite,

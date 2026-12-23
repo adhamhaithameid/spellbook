@@ -184,12 +184,13 @@ function Loaded(
     };
   }, [setMessage, stage]);
 
+  /** Runs an action and shows `done`, or the text that the action returns. */
   const run = async (action: () => Promise<unknown>, done = "") => {
     setBusy(true);
     setMessage("Working…");
     try {
-      await action();
-      setMessage(done);
+      const result = await action();
+      setMessage(done || (typeof result === "string" ? result : ""));
     } catch (error) {
       setMessage(String(error));
     }
@@ -337,6 +338,19 @@ function Loaded(
           settings={settings}
           reduced={reduced}
           onSave={(next) => run(() => commands.saveSettings(next), "Saved.")}
+          onExport={() =>
+            run(async () =>
+              (await commands.exportPrompts()) ? "Your prompts are saved." : "",
+            )
+          }
+          onImport={() =>
+            run(async () => {
+              const result = await commands.importPrompts();
+              if (!result) return "";
+              const { added, skipped } = result;
+              return `${added} new ${added === 1 ? "prompt" : "prompts"}. ${skipped} already here.`;
+            })
+          }
         />
       )}
       {/* The page stays in place, so that its 3D cards do not load again. */}
