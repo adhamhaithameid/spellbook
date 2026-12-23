@@ -528,9 +528,9 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-36 | The text changes with the app below the pointer. Terminals get one line, because a line break can act as Enter                     | **DECIDED**                    | Keeps D-20 true. A setting keeps line breaks.                                                                            |
 | D-37 | Target app comes from the window below the pointer (Q-08)                                                                          | **DECIDED**                    | Needs no permission.                                                                                                     |
 | D-38 | End-to-end tests use a WebDriver server inside a test-only build. Its window stays hidden. Real mouse tests run only in CI         | **DECIDED**                    | The owner works on the same Mac.                                                                                         |
-| D-39 | Ship all five card styles. The user selects one in Settings, with a live 3D example of each. Replaces D-19 | **DECIDED** | Owner decision 2026-12-23. |
-| D-40 | A cast shows a spell circle and fireworks over the target app, in a clear window that ignores the mouse and keyboard | **DECIDED** | The owner wants real magic. The text goes in at once and never waits for the effect. |
-| D-41 | The app chrome follows macOS: system font, system material, system controls. The cards are the only decoration | **DECIDED** | Owner decision 2026-12-23: use the Apple design system. |
+| D-39 | Ship all five card styles. The user selects one in Settings, with a live 3D example of each. Replaces D-19                         | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
+| D-40 | A cast shows a spell circle and fireworks over the target app, in a clear window that ignores the mouse and keyboard               | **DECIDED**                    | The owner wants real magic. The text goes in at once and never waits for the effect.                                     |
+| D-41 | The app chrome follows macOS: system font, system material, system controls. The cards are the only decoration                     | **DECIDED**                    | Owner decision 2026-12-23: use the Apple design system.                                                                  |
 
 ---
 
