@@ -26,7 +26,7 @@ export SPELLBOOK_HOME=$work/home
 mkdir -p "$SPELLBOOK_HOME/.agents/skills/tdd"
 printf -- '---\nname: tdd\ndescription: Test first\n---\n' >"$SPELLBOOK_HOME/.agents/skills/tdd/SKILL.md"
 
-"$work/receiver" "$work/receiver.txt" &
+"$work/receiver" "$work/receiver.txt" >"$work/receiver.log" &
 printf '#!/bin/bash\nprintf "\\e[3;760;500t\\e[8;12;60t"\nexec python3 "%s/terminal.py" "%s/terminal.txt"\n' \
   "$PWD" "$work" >"$work/terminal.command"
 chmod +x "$work/terminal.command"
@@ -96,6 +96,8 @@ one_line="b'one two \\xe2\\x80\\x94 caf\\xc3\\xa9 \\xe2\\x9c\\x93'"
 {
   cast 1 $receiver
   check "prompt keeps its line break in a text view" "$work/receiver.txt" $'one\ntwo — café ✓'
+  cast 1 $receiver
+  check "the same prompt lands again" "$work/receiver.txt" $'one\ntwo — café ✓'
   cast 1 $terminal
   check "prompt is one line in a terminal" "$work/terminal.txt" "$one_line"
   cast 1 $receiver $terminal
@@ -103,13 +105,13 @@ one_line="b'one two \\xe2\\x80\\x94 caf\\xc3\\xa9 \\xe2\\x9c\\x93'"
   cast 2 $receiver $terminal
   check "skill is a command in a terminal" "$work/terminal.txt" "b'/tdd '"
   cast 2 $terminal $receiver
-  check "skill is a sentence in a text view" "$work/receiver.txt" $'one\ntwo — café ✓Use the tdd skill.'
+  check "skill is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
 }
 
 rows=$(sqlite3 "$db" "SELECT count(*) FROM casts WHERE method = 'drag'")
-if [[ $rows != 5 ]]; then
-  echo "FAIL  expected 5 recorded casts, got $rows"
+if [[ $rows != 6 ]]; then
+  echo "FAIL  expected 6 recorded casts, got $rows"
   failed=1
 fi
-cat "$work/app.log"
+cat "$work/app.log" "$work/receiver.log"
 exit $failed
