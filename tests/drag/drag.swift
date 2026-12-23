@@ -1,21 +1,40 @@
-// Moves the real mouse: drag.swift x1 y1 x2 y2 (screen points, origin top left).
-// Refuses to run while a person is using the Mac.
+// Finds windows and moves the real mouse. Points use the top left origin.
+//   drag window <app name>          prints x y width height of its front window
+//   drag move x y
+//   drag drag x y [x y]... x y      stops for a moment at each point
 import CoreGraphics
 import Foundation
 
-let idle = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
-guard idle > 5 else { print("The Mac is in use. Stopped."); exit(2) }
-let v = CommandLine.arguments.dropFirst().compactMap(Double.init)
-let (a, b) = (CGPoint(x: v[0], y: v[1]), CGPoint(x: v[2], y: v[3]))
+let args = CommandLine.arguments
 func post(_ type: CGEventType, _ p: CGPoint, _ wait: UInt32) {
-  CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap)
+  CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)!
+    .post(tap: .cghidEventTap)
   usleep(wait)
 }
-post(.mouseMoved, a, 200_000)
-post(.leftMouseDown, a, 200_000)
-for i in 1...60 {
-  let t = Double(i) / 60
-  post(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t), 20_000)
+
+if args[1] == "window" {
+  let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0)
+  for case let w as [String: Any] in list! as NSArray {
+    guard (w["kCGWindowOwnerName"] as? String)?.lowercased() == args[2].lowercased(),
+      (w["kCGWindowLayer"] as! Int) < 20, let b = w["kCGWindowBounds"] as? [String: Int]
+    else { continue }
+    print(b["X"]!, b["Y"]!, b["Width"]!, b["Height"]!)
+    exit(0)
+  }
+  exit(1)
 }
-usleep(400_000)
-post(.leftMouseUp, b, 300_000)
+
+let v = args.dropFirst(2).compactMap(Double.init)
+let points = stride(from: 0, to: v.count, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) }
+post(.mouseMoved, points[0], 200_000)
+if args[1] == "drag" {
+  post(.leftMouseDown, points[0], 200_000)
+  for (a, b) in zip(points, points.dropFirst()) {
+    for i in 1...40 {
+      let t = Double(i) / 40
+      post(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t), 20_000)
+    }
+    usleep(500_000)
+  }
+  post(.leftMouseUp, points.last!, 500_000)
+}

@@ -19,7 +19,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSTextViewDelegate {
   }
   func textDidChange(_ note: Notification) {
     let text = (note.object as! NSTextView).string
-    try! text.write(toFile: output, atomically: true, encoding: .utf8)
+    try! text.write(toFile: output, atomically: false, encoding: .utf8)
   }
 }
 let delegate = Delegate()

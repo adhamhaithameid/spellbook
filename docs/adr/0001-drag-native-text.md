@@ -24,6 +24,7 @@ Use native text drag. Keep click-to-copy as the path without a drag. Do not use 
 
 ## Consequences
 
-- **A line break can act as Enter.** Terminal sends line breaks as carriage returns. A program that enables bracketed paste receives them as pasted text. A plain shell runs each line. The cast module must handle this before release, because a cast must never send.
-- The plugin supports raw data on macOS only. Windows and Linux need a new decision.
-- Repeat this matrix after each change to the drag code.
+- **A line break can act as Enter.** Terminal sends line breaks as carriage returns, and a plain shell runs each line. `src/drag.rs` therefore finds the app below the pointer and changes the dragged text while the card moves. Terminals get one line without control characters.
+- The plugin cannot change the text during a drag. The app has its own small `NSDraggingSource` and does not use the plugin.
+- Windows and Linux need a new decision.
+- `tests/drag/run.sh` repeats the main cases in CI.
