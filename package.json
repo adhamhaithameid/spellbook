@@ -1,0 +1,10 @@
+{
+  "name": "spellbook",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @spellbook/desktop tauri dev",
+    "build": "pnpm --filter @spellbook/desktop tauri build"
+  }
+}

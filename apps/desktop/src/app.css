@@ -1,0 +1,8 @@
+body { margin: 0; font: 14px system-ui; background: #f4f4f5; color: #18181b; }
+main { padding: 16px; }
+.cards { display: flex; gap: 12px; }
+.card {
+  width: 120px; height: 168px; box-sizing: border-box; padding: 12px;
+  border-radius: 10px; background: #1f2937; color: #fff;
+  cursor: grab; user-select: none; -webkit-user-select: none;
+}
