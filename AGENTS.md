@@ -14,6 +14,7 @@ Read `docs/HANDOFF.md` before a change of scope or architecture. Update its deci
 ## Commands
 
 - `pnpm install`, `pnpm dev`, `pnpm build`
+- Before each push: `pnpm check` and `pnpm check:rust`
 - Rust: use the rustup cargo (`~/.cargo/bin/cargo`). `rust-toolchain.toml` pins the version.
 
 ## Tasks

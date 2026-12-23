@@ -5,6 +5,11 @@
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "dev": "pnpm --filter @spellbook/desktop tauri dev",
-    "build": "pnpm --filter @spellbook/desktop tauri build"
+    "build": "pnpm --filter @spellbook/desktop tauri build",
+    "check": "biome check . && pnpm --filter @spellbook/desktop build",
+    "check:rust": "cd apps/desktop/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11"
   }
 }

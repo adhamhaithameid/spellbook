@@ -1,6 +1,6 @@
 # Project Handoff: Spell-Card Dock for AI Agents
 
-> **Working name:** *Spellbook* (placeholder, not decided; see [§13 Open Questions](#13-open-questions))
+> **Working name:** _Spellbook_ (placeholder, not decided; see [§13 Open Questions](#13-open-questions))
 > **Handoff date:** 2026-12-21
 > **Status:** Building the drag spike ([§9.1](#91-phase-0--week-1-drag-spike-blocking)).
 > **Owner:** Solo developer.
@@ -41,14 +41,17 @@
 ## 2. Purpose & Vision
 
 ### 2.1 One-line pitch
+
 A playful desktop dock that holds your AI **skills** and **prompts** as collectible **cards / magic spells**. You **drag and drop** them into any AI agent (Claude, Codex, Cursor, Antigravity, terminals…) instead of typing.
 
 ### 2.2 The problem
+
 - Using a skill today means typing `/skill-name`, remembering what it does and explaining how to apply it.
-- People retype the same long prompts over and over (for example *"Act as a senior front-end engineer and do X, Y, Z…"*).
+- People retype the same long prompts over and over (for example _"Act as a senior front-end engineer and do X, Y, Z…"_).
 - Skills sit in scattered dot-folders (`~/.claude/skills`, `~/.agents/skills`, …), and installing, updating or deleting them means using the command line.
 
 ### 2.3 The solution
+
 1. **Spell Dock**: a small always-available dock or panel that shows skills and prompts as cards.
 2. **Drag-to-cast**: drop a card into a chat input, and the right text (a skill reference and/or prompt text), a file or a symlink is inserted for you.
 3. **Skills Port**: browse, install, update and delete skills through **skills.sh**.
@@ -56,15 +59,17 @@ A playful desktop dock that holds your AI **skills** and **prompts** as collecti
 5. Categories, filters, folders and files inside the app so everything is easy to find.
 
 ### 2.4 Goals
-| Priority | Goal |
-|---|---|
-| P0 | Excellent **interaction design and engineering** skill: the drag "feel", motion, card physicality. |
-| P0 | Genuinely faster than typing when you reuse skills and prompts. |
-| P1 | Cross-platform desktop app: macOS first, then Windows, then Linux. |
-| P1 | Open to the community: shareable decks, open source. |
-| P2 | Fun, game-like layer (levels, rarity, Wrapped) that doesn't get in the way of the tool. |
+
+| Priority | Goal                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------- |
+| P0       | Excellent **interaction design and engineering** skill: the drag "feel", motion, card physicality. |
+| P0       | Genuinely faster than typing when you reuse skills and prompts.                                    |
+| P1       | Cross-platform desktop app: macOS first, then Windows, then Linux.                                 |
+| P1       | Open to the community: shareable decks, open source.                                               |
+| P2       | Fun, game-like layer (levels, rarity, Wrapped) that doesn't get in the way of the tool.            |
 
 ### 2.5 Non-goals
+
 - **No web app version** (owner decision D-01). The website is for marketing and docs only.
 - Not a chat client. It feeds existing agents and doesn't replace them.
 - No sending prompt contents to servers (privacy rule, D-14).
@@ -73,37 +78,41 @@ A playful desktop dock that holds your AI **skills** and **prompts** as collecti
 
 ## 3. Core Concepts & Glossary
 
-| Term | Meaning |
-|---|---|
-| **Card** | The visual unit in the dock. It represents either a Skill or a Prompt. |
-| **Spell** | A card being cast (dropped) into an agent. Also used for a **combo** of stacked cards. |
-| **Skill** | A folder with a `SKILL.md` file (the Agent Skills format) that coding agents load. Lives in folders such as `~/.claude/skills/` and `~/.agents/skills/`. |
-| **Prompt** | Reusable text, optionally with `{{variables}}`. |
-| **Deck** | A named collection of cards (for example "Rails Starter Deck", "Designer's Grimoire"). It can be shared. |
-| **Hand** | A small set of about 5 cards called up near the cursor with a hotkey. |
-| **Cast** | The act of dropping a card or combo into a target app. |
-| **Combo** | Several cards stacked into one spell that produces a single combined output. |
-| **Skills Port** | The part of the app that manages skills through skills.sh. |
-| **Prompts Port** | The part of the app that manages the prompt library. |
-| **Target** | The app or field a card is dropped onto (Claude Desktop, terminal, Cursor, Finder…). |
-| **skills.sh** | Vercel's public skills directory and CLI (`npx skills add <owner/repo>`). |
+| Term             | Meaning                                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Card**         | The visual unit in the dock. It represents either a Skill or a Prompt.                                                                                   |
+| **Spell**        | A card being cast (dropped) into an agent. Also used for a **combo** of stacked cards.                                                                   |
+| **Skill**        | A folder with a `SKILL.md` file (the Agent Skills format) that coding agents load. Lives in folders such as `~/.claude/skills/` and `~/.agents/skills/`. |
+| **Prompt**       | Reusable text, optionally with `{{variables}}`.                                                                                                          |
+| **Deck**         | A named collection of cards (for example "Rails Starter Deck", "Designer's Grimoire"). It can be shared.                                                 |
+| **Hand**         | A small set of about 5 cards called up near the cursor with a hotkey.                                                                                    |
+| **Cast**         | The act of dropping a card or combo into a target app.                                                                                                   |
+| **Combo**        | Several cards stacked into one spell that produces a single combined output.                                                                             |
+| **Skills Port**  | The part of the app that manages skills through skills.sh.                                                                                               |
+| **Prompts Port** | The part of the app that manages the prompt library.                                                                                                     |
+| **Target**       | The app or field a card is dropped onto (Claude Desktop, terminal, Cursor, Finder…).                                                                     |
+| **skills.sh**    | Vercel's public skills directory and CLI (`npx skills add <owner/repo>`).                                                                                |
 
 ---
 
 ## 4. Feature Specification
 
 ### 4.1 Spell Dock (core)
+
 - Lives as a dock, floating panel or menu bar (tray) item. Final form factor: OPEN (Q-03).
 - Shows cards with category filters and search.
 - Cards can be dragged out of the app into other apps (see §6.3 for how).
 
 ### 4.2 Drag-to-Cast
+
 What a drop produces:
+
 - **Skill card** → inserts a skill reference, for example `/skill-name` plus a short usage line. Alternatively it attaches or adds the `SKILL.md` file, or creates a symlink into the project's skills folder.
 - **Prompt card** → inserts the full prompt text, with variables filled in.
 - **Combo** → inserts one combined block.
 
 ### 4.3 Skills Port
+
 - Browse and search skills.sh from inside the app.
 - Install, update, delete and enable/disable skills for each agent.
 - Show which agents (Claude Code, Codex, Cursor, Gemini CLI…) can see each skill.
@@ -111,73 +120,82 @@ What a drop produces:
 - Read and render `SKILL.md` inside the app.
 
 ### 4.4 Prompts Port
+
 - A built-in library of ready-to-use prompts, sorted into categories.
 - The user's own prompts (for example a "Senior Front-end Engineer" persona).
 - Variables like `{{page}}` and `{{framework}}`.
 - Categories, tags, folders, favorites.
 
 ### 4.5 Organization
+
 - Categories for both skills and prompts, with filtering.
 - Folders and files inside the app, so the user can browse and inspect skills and prompts like a file system.
 
 ### 4.6 Enhancements (proposed in discussion, all RECOMMENDED)
-| ID | Feature | Description | Phase |
-|---|---|---|---|
-| E-01 | **Combos** | Stack cards (for example "Senior Frontend" + `frontend-design` skill + "Use Tailwind") into one spell. **The strongest unique feature.** | v1 |
-| E-02 | **Cast-time variables** | When a card is dropped, a small prompt asks for blanks like `{{page}}` before inserting. | v1 |
-| E-03 | **Smart drop** | Output depends on the target: `/skill` in Claude Code, prompt text in chat apps, a symlink in Finder. | v1.x |
-| E-04 | **Hand near cursor** | A hotkey summons about 5 relevant cards next to the mouse, like a card game, picked from what's used most in the active app. | v1 |
-| E-05 | **Light game layer** | Cards level up with use. Rarity comes from skills.sh install counts. Keep it subtle. | v1.x |
-| E-06 | **Community decks** | Export or import a deck as one file or link. Gallery on the website. | v2 |
-| E-07 | **MCP server** | Agents can find and pull the user's cards themselves. | v2 |
-| E-08 | **Raycast extension + CLI** | Other ways to reach the same library. | v2 |
-| E-09 | **Wrapped** | A yearly summary (for example "2026 Wrapped") of skills and prompts added and spells cast. See §7.4. | v1.x |
-| E-10 | **Sound + haptics** | Pickup, hover and cast sounds that add to the feeling of handling a physical card. | v1 |
+
+| ID   | Feature                     | Description                                                                                                                              | Phase |
+| ---- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| E-01 | **Combos**                  | Stack cards (for example "Senior Frontend" + `frontend-design` skill + "Use Tailwind") into one spell. **The strongest unique feature.** | v1    |
+| E-02 | **Cast-time variables**     | When a card is dropped, a small prompt asks for blanks like `{{page}}` before inserting.                                                 | v1    |
+| E-03 | **Smart drop**              | Output depends on the target: `/skill` in Claude Code, prompt text in chat apps, a symlink in Finder.                                    | v1.x  |
+| E-04 | **Hand near cursor**        | A hotkey summons about 5 relevant cards next to the mouse, like a card game, picked from what's used most in the active app.             | v1    |
+| E-05 | **Light game layer**        | Cards level up with use. Rarity comes from skills.sh install counts. Keep it subtle.                                                     | v1.x  |
+| E-06 | **Community decks**         | Export or import a deck as one file or link. Gallery on the website.                                                                     | v2    |
+| E-07 | **MCP server**              | Agents can find and pull the user's cards themselves.                                                                                    | v2    |
+| E-08 | **Raycast extension + CLI** | Other ways to reach the same library.                                                                                                    | v2    |
+| E-09 | **Wrapped**                 | A yearly summary (for example "2026 Wrapped") of skills and prompts added and spells cast. See §7.4.                                     | v1.x  |
+| E-10 | **Sound + haptics**         | Pickup, hover and cast sounds that add to the feeling of handling a physical card.                                                       | v1    |
 
 ---
 
 ## 5. Market Research & Positioning
 
-*Research done 2026-12-21. Re-check before launch, because this area moves fast.*
+_Research done 2026-12-21. Re-check before launch, because this area moves fast._
 
 ### 5.1 Verdict
+
 **The parts already exist. The combination and the interaction model don't.** No product was found that combines a card dock, both skills and prompts, drag-to-cast into any agent, combos and a game layer.
 
 ### 5.2 Prompt-library apps (crowded)
-| Product | Notes |
-|---|---|
-| PromptNest (Mac App Store) | Global hotkey opens a floating search panel and copies the prompt to the clipboard; supports variables. |
-| Prompt Library (Product Hunt) | Collections and tags; hotkey launcher inserts into any app. |
-| AINoter (Mac) | Folder-based prompt manager with drag-and-drop reordering. |
-| Promptrr | iOS/iPad, Mac menu bar, Safari extension; curated library. |
-| PromptDock (Firefox extension) | Floating picker on ChatGPT/Claude that inserts into the chat input. |
-| Lazy Quips (Mac) | Copy-only snippets for Claude, Codex, Cursor; no integration. |
-| Magic Potion | Visual drag-and-drop prompt *builder* (a canvas, not a dock). |
+
+| Product                        | Notes                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| PromptNest (Mac App Store)     | Global hotkey opens a floating search panel and copies the prompt to the clipboard; supports variables. |
+| Prompt Library (Product Hunt)  | Collections and tags; hotkey launcher inserts into any app.                                             |
+| AINoter (Mac)                  | Folder-based prompt manager with drag-and-drop reordering.                                              |
+| Promptrr                       | iOS/iPad, Mac menu bar, Safari extension; curated library.                                              |
+| PromptDock (Firefox extension) | Floating picker on ChatGPT/Claude that inserts into the chat input.                                     |
+| Lazy Quips (Mac)               | Copy-only snippets for Claude, Codex, Cursor; no integration.                                           |
+| Magic Potion                   | Visual drag-and-drop prompt _builder_ (a canvas, not a dock).                                           |
 
 **What they share:** clipboard or hotkey copy-paste. None use draggable cards as the main interaction, and none manage skills.
 
 ### 5.3 Skill managers that use skills.sh (crowded, at least 12)
-| Product | Stack / notes |
-|---|---|
-| Anvil (s0up4200/anvil) | Tauri + React + Rust; a desktop skills.sh client for 40+ agents. |
-| Skiller (gannonh/skiller) | Desktop app + CLI; master library, syncs to agent folders, skills.sh discovery, update checks. |
-| Skills Manager (xingkongliang) | Central library at `~/.skills-manager`; global, agent and project workspaces; sync. |
-| Skills Manager (yibie) | Native macOS (SwiftUI); many agents; skills.sh search. |
-| Chops (Shpigford/chops) | Native SwiftUI; skills + agents across Claude Code, Cursor, Codex, Windsurf, Amp. |
-| SkillDeck (crossoverjie) | Native macOS; dependency graph, bulk operations, symlinks + lock file. |
-| AgentSkills (chrlsio) | Tauri 2 + Rust + SQLite; skills.sh + ClawHub marketplaces; in-app editor. |
-| Others | SkillDock, YouSkill, skills-manage, Skills Desktop, Skill Forge, CodexSkillManager, Popskill… |
+
+| Product                        | Stack / notes                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Anvil (s0up4200/anvil)         | Tauri + React + Rust; a desktop skills.sh client for 40+ agents.                               |
+| Skiller (gannonh/skiller)      | Desktop app + CLI; master library, syncs to agent folders, skills.sh discovery, update checks. |
+| Skills Manager (xingkongliang) | Central library at `~/.skills-manager`; global, agent and project workspaces; sync.            |
+| Skills Manager (yibie)         | Native macOS (SwiftUI); many agents; skills.sh search.                                         |
+| Chops (Shpigford/chops)        | Native SwiftUI; skills + agents across Claude Code, Cursor, Codex, Windsurf, Amp.              |
+| SkillDeck (crossoverjie)       | Native macOS; dependency graph, bulk operations, symlinks + lock file.                         |
+| AgentSkills (chrlsio)          | Tauri 2 + Rust + SQLite; skills.sh + ClawHub marketplaces; in-app editor.                      |
+| Others                         | SkillDock, YouSkill, skills-manage, Skills Desktop, Skill Forge, CodexSkillManager, Popskill…  |
 
 **What they share:** library or list interfaces for managing skills. None treat skills as cards you drag into a chat.
 
 ### 5.4 Card metaphors found
+
 - A Microsoft DevBlogs experiment that maps concepts onto a deck of playing cards, as a learning tool and not an input method.
 - Botpress "cards", which are workflow building blocks inside their own builder.
 
 ### 5.5 Positioning statement
+
 > Prompt managers copy text. Skill managers organize folders. **Spellbook makes your AI toolkit something you hold and cast.** Cards you drag, stack into combos and use in any agent.
 
 ### 5.6 Strategic implication
+
 Library CRUD and the skills.sh browser are **expected basics, not selling points**. Build them fast and plainly, and spend the effort on the card interaction, combos, the hand and motion.
 
 ---
@@ -185,39 +203,45 @@ Library CRUD and the skills.sh browser are **expected basics, not selling points
 ## 6. Technical Architecture & Stack
 
 ### 6.1 Platform strategy
+
 - **Desktop only** (D-01). Targets: macOS → Windows → Linux (D-02). The owner is happy to ship macOS first and add the others later.
 - One cross-platform codebase from day one, so later platforms mostly mean packaging and testing work.
 
 ### 6.2 Stack overview (RECOMMENDED, D-03 to D-13)
 
-| Layer | Choice | Why |
-|---|---|---|
-| App framework | **Tauri 2** | Small binaries and low memory (it runs in the dock all day); targets macOS, Windows and Linux; official plugins for tray, global shortcut, updater, SQL, file system. |
-| Frontend | **React + TypeScript (strict) + Vite** | Largest ecosystem for motion and 3D libraries. |
-| Native core | **Rust** (Tauri backend) | File system, symlinks, skills folders, SQLite, native drag, OS integration. |
-| Rust↔TS contract | **tauri-specta** | Generates TypeScript types from Rust commands, so the two halves can't drift apart. |
-| Local DB | **SQLite** (`rusqlite` or `tauri-plugin-sql`) | Cards, decks, usage events (for Wrapped), settings. |
-| State | **Zustand** (UI state) + **TanStack Query** (async/remote) | Simple and easy to test. |
-| Styling | **Tailwind CSS 4** + **shadcn/ui** (Radix) | Fast, accessible building blocks you own and can restyle. |
-| Design tokens | **Figma Variables → Tokens Studio → Style Dictionary → Tailwind** | A change in Figma reaches both the app and the website. |
-| UI motion | **Motion** (formerly Framer Motion) | Springs, layout animation, gestures. |
-| Card animation | **Rive** | Interactive state machines (idle, hover, drag, cast, level-up), made by a designer in the Rive editor. |
-| 3D | **React Three Fiber + drei**, **Blender → glTF**, **Spline** for quick tests | 3D cards and effects; Spline for fast prototypes. |
-| Telemetry | **Aptabase** (`tauri-plugin-aptabase`) | Open source and privacy-first; no personal data, cookies or device IDs; free tier of 20k events a month. |
-| Crash reporting | **Sentry** | Errors in Rust and the frontend. |
-| Website | **Astro + MDX** on **Cloudflare Pages** | Static, fast, good for SEO; same Tailwind tokens as the app. |
-| Website analytics | **Plausible** | Privacy-friendly page and referrer analytics (Aptabase itself recommends Plausible for websites). |
-| Community backend (later) | **Cloudflare Workers + D1** (Supabase as an alternative) | Deck sharing, global counters. Not needed for v1. |
-| Distribution | **GitHub Releases** + Tauri updater | Free hosting; download counts through the API. |
+| Layer                     | Choice                                                                       | Why                                                                                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App framework             | **Tauri 2**                                                                  | Small binaries and low memory (it runs in the dock all day); targets macOS, Windows and Linux; official plugins for tray, global shortcut, updater, SQL, file system. |
+| Frontend                  | **React + TypeScript (strict) + Vite**                                       | Largest ecosystem for motion and 3D libraries.                                                                                                                        |
+| Native core               | **Rust** (Tauri backend)                                                     | File system, symlinks, skills folders, SQLite, native drag, OS integration.                                                                                           |
+| Rust↔TS contract          | **tauri-specta**                                                             | Generates TypeScript types from Rust commands, so the two halves can't drift apart.                                                                                   |
+| Local DB                  | **SQLite** (`rusqlite` or `tauri-plugin-sql`)                                | Cards, decks, usage events (for Wrapped), settings.                                                                                                                   |
+| State                     | **Zustand** (UI state) + **TanStack Query** (async/remote)                   | Simple and easy to test.                                                                                                                                              |
+| Styling                   | **Tailwind CSS 4** + **shadcn/ui** (Radix)                                   | Fast, accessible building blocks you own and can restyle.                                                                                                             |
+| Design tokens             | **Figma Variables → Tokens Studio → Style Dictionary → Tailwind**            | A change in Figma reaches both the app and the website.                                                                                                               |
+| UI motion                 | **Motion** (formerly Framer Motion)                                          | Springs, layout animation, gestures.                                                                                                                                  |
+| Card animation            | **Rive**                                                                     | Interactive state machines (idle, hover, drag, cast, level-up), made by a designer in the Rive editor.                                                                |
+| 3D                        | **React Three Fiber + drei**, **Blender → glTF**, **Spline** for quick tests | 3D cards and effects; Spline for fast prototypes.                                                                                                                     |
+| Telemetry                 | **Aptabase** (`tauri-plugin-aptabase`)                                       | Open source and privacy-first; no personal data, cookies or device IDs; free tier of 20k events a month.                                                              |
+| Crash reporting           | **Sentry**                                                                   | Errors in Rust and the frontend.                                                                                                                                      |
+| Website                   | **Astro + MDX** on **Cloudflare Pages**                                      | Static, fast, good for SEO; same Tailwind tokens as the app.                                                                                                          |
+| Website analytics         | **Plausible**                                                                | Privacy-friendly page and referrer analytics (Aptabase itself recommends Plausible for websites).                                                                     |
+| Community backend (later) | **Cloudflare Workers + D1** (Supabase as an alternative)                     | Deck sharing, global counters. Not needed for v1.                                                                                                                     |
+| Distribution              | **GitHub Releases** + Tauri updater                                          | Free hosting; download counts through the API.                                                                                                                        |
 
 ### 6.3 Drag-out mechanism (critical, see Risk R-01)
+
 **Problem:** the cross-platform drag-out tools are built for **files**:
+
 - `tauri-plugin-drag` (CrabNebula's `drag-rs`): drags a **file path + icon** out of the window on macOS, Windows and Linux (GTK).
 - Electron `webContents.startDrag`: also built around a file + icon.
 
 The core feature needs to drop **text**.
 
+**Result (2026-12-23):** `tauri-plugin-drag` 2.2.0 also drags raw text on macOS. See [ADR 1](adr/0001-drag-native-text.md). The plan below is history.
+
 **Plan (try in this order):**
+
 1. **HTML5 drag with `dataTransfer.setData('text/plain', …)`** from the webview. WKWebView (macOS), WebView2 (Windows) and WebKitGTK (Linux) normally pass this drag to the operating system, so text drops into other apps. Check Tauri's `dragDropEnabled` window setting, because it can interfere on Windows.
 2. **Fallback A: file drag** with `tauri-plugin-drag`. Write a temporary `.md` file (prompt or `SKILL.md`) and drag that. Claude Desktop attaches it; terminals paste its path.
 3. **Fallback B: custom native drag** in Rust: `NSDraggingSession` with a string pasteboard item (macOS, via `objc2`), OLE `DoDragDrop` with `CF_UNICODETEXT` (Windows), GTK drag source (Linux).
@@ -226,6 +250,7 @@ The core feature needs to drop **text**.
 **The test matrix for the Week 1 spike** is in §9.1.
 
 ### 6.4 Monorepo layout (RECOMMENDED)
+
 ```
 spellbook/
 ├── apps/
@@ -246,52 +271,71 @@ spellbook/
 Tooling: **pnpm workspaces + Turborepo**.
 
 ### 6.5 Data model (draft, RECOMMENDED)
+
 ```ts
-type CardKind = 'skill' | 'prompt';
+type CardKind = "skill" | "prompt";
 
 interface Card {
-  id: string;              // uuid
+  id: string; // uuid
   kind: CardKind;
   title: string;
   description?: string;
   category: string;
   tags: string[];
   // skill cards
-  skillPath?: string;      // absolute path to skill folder
-  skillSource?: 'local' | 'github' | 'skills.sh';
-  skillRef?: string;       // e.g. owner/repo/skill-name
+  skillPath?: string; // absolute path to skill folder
+  skillSource?: "local" | "github" | "skills.sh";
+  skillRef?: string; // e.g. owner/repo/skill-name
   // prompt cards
-  body?: string;           // may contain {{variables}}
+  body?: string; // may contain {{variables}}
   variables?: { name: string; default?: string }[];
   // presentation
   art?: { rive?: string; color?: string; icon?: string };
-  rarity?: 'common' | 'rare' | 'epic' | 'legendary';
+  rarity?: "common" | "rare" | "epic" | "legendary";
   level: number;
   createdAt: string;
   updatedAt: string;
 }
 
-interface Deck { id: string; name: string; cardIds: string[]; shareable: boolean; }
-
-interface Combo { id: string; name: string; cardIds: string[]; template?: string; }
-
-interface UsageEvent {      // local only; feeds Wrapped
+interface Deck {
   id: string;
-  type: 'cast' | 'card_created' | 'skill_installed' | 'skill_updated' | 'skill_removed';
+  name: string;
+  cardIds: string[];
+  shareable: boolean;
+}
+
+interface Combo {
+  id: string;
+  name: string;
+  cardIds: string[];
+  template?: string;
+}
+
+interface UsageEvent {
+  // local only; feeds Wrapped
+  id: string;
+  type:
+    | "cast"
+    | "card_created"
+    | "skill_installed"
+    | "skill_updated"
+    | "skill_removed";
   cardId?: string;
-  targetApp?: string;      // best-effort, e.g. 'Claude', 'Terminal'
+  targetApp?: string; // best-effort, e.g. 'Claude', 'Terminal'
   at: string;
 }
 ```
 Deck share format: one JSON file (`.spelldeck`?), validated with zod in `packages/card-schema`. The extension is OPEN.
 
 ### 6.6 Skills integration details
+
 - Known skill folders to scan: `~/.claude/skills/`, `~/.agents/skills/` (the skills.sh central folder), `~/.cursor/skills/`, `~/.codex/…` and others. Keep this as a **registry table** in Rust that's easy to extend.
 - Install method: call `npx skills add <owner/repo>` or use the skills.sh API directly. Check the current API before building.
 - Central library plus symlinks into each agent's folder, the same model existing managers use.
 - Show skills that were installed outside the app as well, so the view always matches what agents actually see.
 
 ### 6.7 Website (marketing + SEO)
+
 - Astro static site: landing page, download page (detects the visitor's OS), docs, changelog, blog.
 - SEO: semantic HTML, Open Graph and Twitter cards, sitemap, JSON-LD `SoftwareApplication` schema, fast loading.
 - **Programmatic SEO later:** one public page per community deck or spell, which brings in search traffic.
@@ -302,25 +346,29 @@ Deck share format: one JSON file (`.spelldeck`?), validated with zod in `package
 ## 7. Telemetry, Analytics & Wrapped
 
 ### 7.1 Principles (DECIDED, D-14)
+
 - **Counts only. Never send prompt or skill contents.**
 - Users can opt out in Settings, and the first launch explains telemetry in plain words.
 - No personal identifiers.
 
 ### 7.2 Metrics wanted by the owner
-| Metric | Source |
-|---|---|
-| Downloads | GitHub Releases API download counts + Plausible download-button goals |
-| Installs | Aptabase `app_first_launch` event |
-| Active users / versions / OS | Aptabase (version and OS info are built in) |
-| Spells cast | Aptabase `spell_cast` (properties: `card_kind`, `is_combo`) |
-| Prompts used | Aptabase `prompt_used` |
-| Skills installed / updated / removed | Aptabase `skill_installed` / `skill_updated` / `skill_removed` |
-| Website traffic | Plausible |
+
+| Metric                               | Source                                                                |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| Downloads                            | GitHub Releases API download counts + Plausible download-button goals |
+| Installs                             | Aptabase `app_first_launch` event                                     |
+| Active users / versions / OS         | Aptabase (version and OS info are built in)                           |
+| Spells cast                          | Aptabase `spell_cast` (properties: `card_kind`, `is_combo`)           |
+| Prompts used                         | Aptabase `prompt_used`                                                |
+| Skills installed / updated / removed | Aptabase `skill_installed` / `skill_updated` / `skill_removed`        |
+| Website traffic                      | Plausible                                                             |
 
 ### 7.3 Event naming convention
+
 `snake_case`, `object_action`. Properties must be low-cardinality enums. **No free text.**
 
 ### 7.4 Wrapped (E-09)
+
 - Computed **on the user's machine** from the local `UsageEvent` table. No server needed.
 - Example stats: skills added, prompts created, spells cast, top card, favorite combo, busiest month, top target app.
 - Output: an animated in-app story (Motion/Rive) plus an exportable **share card image** for social media.
@@ -331,38 +379,44 @@ Deck share format: one JSON file (`.spelldeck`?), validated with zod in `package
 ## 8. Quality, Maintainability & Release Engineering
 
 ### 8.1 Code quality
+
 - TypeScript `strict`; **Biome** for linting and formatting.
 - Rust: `clippy` (deny warnings in CI), `rustfmt`.
 - `tauri-specta` keeps the Rust↔TS types in sync.
 - zod schemas in `packages/card-schema` are the single definition of card, deck and combo data.
 
 ### 8.2 Testing
-| Level | Tool |
-|---|---|
-| Unit (TS) | Vitest |
-| Unit (Rust) | `cargo test` |
-| Components | Storybook (also the place to polish card states and motion) |
-| E2E | WebdriverIO + `tauri-driver` (Windows/Linux); manual checklist on macOS |
-| Drag matrix | Manual checklist per release (see §9.1 matrix) |
+
+| Level       | Tool                                                                    |
+| ----------- | ----------------------------------------------------------------------- |
+| Unit (TS)   | Vitest                                                                  |
+| Unit (Rust) | `cargo test`                                                            |
+| Components  | Storybook (also the place to polish card states and motion)             |
+| E2E         | WebdriverIO + `tauri-driver` (Windows/Linux); manual checklist on macOS |
+| Drag matrix | Manual checklist per release (see §9.1 matrix)                          |
 
 ### 8.3 CI/CD
+
 - GitHub Actions + **`tauri-action`**, building macOS (arm64 + x64), Windows and Linux on every release tag.
 - **release-please** for versioning and changelogs.
 - Tauri updater with signed update manifests.
 
 ### 8.4 Code signing & packaging
-| OS | Requirement | Format |
-|---|---|---|
-| macOS | Apple Developer Program ($99/yr), Developer ID + notarization | `.dmg` |
-| Windows | Code signing certificate (for example Azure Trusted Signing) so SmartScreen doesn't warn users | `.msi` / NSIS `.exe` |
-| Linux | No signing needed | AppImage, `.deb`; later `.rpm`, Flatpak |
+
+| OS      | Requirement                                                                                    | Format                                  |
+| ------- | ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| macOS   | Apple Developer Program ($99/yr), Developer ID + notarization                                  | `.dmg`                                  |
+| Windows | Code signing certificate (for example Azure Trusted Signing) so SmartScreen doesn't warn users | `.msi` / NSIS `.exe`                    |
+| Linux   | No signing needed                                                                              | AppImage, `.deb`; later `.rpm`, Flatpak |
 
 ### 8.5 Error handling & observability
+
 - Sentry for frontend and Rust panics.
 - A local log file the user can attach to GitHub issues.
 - GitHub issue templates (bug, feature, deck submission).
 
 ### 8.6 Documentation practice
+
 - Keep this `HANDOFF.md` up to date.
 - Record significant decisions as short ADRs in `docs/adr/`, and also add a line to §11.
 
@@ -373,37 +427,42 @@ Deck share format: one JSON file (`.spelldeck`?), validated with zod in `package
 Target: fast delivery without cutting quality. Rough solo estimate is about 8 weeks to a signed macOS release.
 
 ### 9.1 Phase 0 · Week 1: Drag spike (BLOCKING)
+
 Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 
 **Test matrix:** fill in ✅ / ❌ / ⚠️ for each method × target × OS.
 
-| Target ↓ / OS → | macOS | Windows | Linux |
-|---|---|---|---|
-| Claude Desktop chat input | | | |
-| claude.ai in a browser | | | |
-| ChatGPT / Codex | | | |
-| Cursor / VS Code chat | | | |
-| Terminal running Claude Code | | | |
-| Finder / Explorer / file manager | | | |
+| Target ↓ / OS →                  | macOS                                                 | Windows | Linux |
+| -------------------------------- | ----------------------------------------------------- | ------- | ----- |
+| Claude Desktop chat input        |                                                       |         |       |
+| claude.ai in a browser           | ⚠️ Chrome text fields work; signed-in page not tested |         |       |
+| ChatGPT / Codex                  |                                                       |         |       |
+| Cursor / VS Code chat            |                                                       |         |       |
+| Terminal running Claude Code     | ⚠️ Terminal works; Claude Code itself not tested      |         |       |
+| Finder / Explorer / file manager |                                                       |         |       |
 
 **Exit criteria:** at least one method reliably drops text into Claude Desktop, a browser chat and a terminal on macOS. Record the results here.
 
 ### 9.2 Phase 1 · Weeks 2–4: Core (macOS)
+
 - SQLite schema, card CRUD, categories, search, folders.
 - Skills Port: scan local folders, skills.sh browse/install/update/delete, symlinks.
 - Prompts Port: starter library + user prompts + variables.
 - Basic dock/panel UI built from Figma tokens.
 
 ### 9.3 Phase 2 · Weeks 5–6: The magic
+
 - Rive card states, Motion drag physics, cast animation, sound.
 - Combos (E-01), cast-time variables (E-02), hotkey Hand (E-04).
 
 ### 9.4 Phase 3 · Weeks 7–8: Launch
+
 - Astro website + Plausible; Aptabase events; Sentry.
 - Signing and notarization; Tauri updater; GitHub Releases.
 - Demo video (30 seconds) + design write-up for the portfolio.
 
 ### 9.5 Phase 4: Expand
+
 - Windows release → Linux release.
 - Wrapped (E-09), game layer (E-05), smart drop (E-03).
 - Community decks + gallery (E-06), Workers/D1 backend.
@@ -413,50 +472,51 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 
 ## 10. Risks & Mitigations
 
-| ID | Risk | Impact | Mitigation |
-|---|---|---|---|
-| R-01 | Text drag-out doesn't work in some targets or OSes | **Critical**: core feature | Week 1 spike; fallbacks A–C in §6.3. |
-| R-02 | Webview differences (WKWebView / WebView2 / WebKitGTK) | Visual or behavior bugs per OS | CI builds on all OSes; avoid cutting-edge CSS; test on each OS. |
-| R-03 | Heavy 3D/WebGL runs less smoothly on Linux WebKitGTK | Janky animations on Linux | Linux ships last; reduced-motion / low-graphics mode; keep 3D optional. Electron is the fallback if this becomes serious. |
-| R-04 | Crowded market (§5) | Low differentiation | Lead with the interaction model, combos and the hand; basics stay plain. |
-| R-05 | skills.sh API or skill format changes | Broken Skills Port | Wrap it in one Rust module; cache; degrade gracefully when offline. |
-| R-06 | Agents change their skill folder paths | Skills not found | Data-driven agent registry; user path overrides. |
-| R-07 | Privacy concerns about telemetry | Loss of trust | Counts only, opt-out, documented on the website. |
-| R-08 | Signing costs and complexity | Install warnings | Budget for the Apple ($99/yr) and Windows certificates; automate in CI. |
-| R-09 | Game layer feels gimmicky | Hurts tool credibility | Subtle by default; a "focus mode" that hides it. |
+| ID   | Risk                                                   | Impact                         | Mitigation                                                                                                                |
+| ---- | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| R-01 | Text drag-out doesn't work in some targets or OSes     | **Critical**: core feature     | Week 1 spike; fallbacks A–C in §6.3.                                                                                      |
+| R-02 | Webview differences (WKWebView / WebView2 / WebKitGTK) | Visual or behavior bugs per OS | CI builds on all OSes; avoid cutting-edge CSS; test on each OS.                                                           |
+| R-03 | Heavy 3D/WebGL runs less smoothly on Linux WebKitGTK   | Janky animations on Linux      | Linux ships last; reduced-motion / low-graphics mode; keep 3D optional. Electron is the fallback if this becomes serious. |
+| R-04 | Crowded market (§5)                                    | Low differentiation            | Lead with the interaction model, combos and the hand; basics stay plain.                                                  |
+| R-05 | skills.sh API or skill format changes                  | Broken Skills Port             | Wrap it in one Rust module; cache; degrade gracefully when offline.                                                       |
+| R-06 | Agents change their skill folder paths                 | Skills not found               | Data-driven agent registry; user path overrides.                                                                          |
+| R-07 | Privacy concerns about telemetry                       | Loss of trust                  | Counts only, opt-out, documented on the website.                                                                          |
+| R-08 | Signing costs and complexity                           | Install warnings               | Budget for the Apple ($99/yr) and Windows certificates; automate in CI.                                                   |
+| R-09 | Game layer feels gimmicky                              | Hurts tool credibility         | Subtle by default; a "focus mode" that hides it.                                                                          |
 
 ---
 
 ## 11. Decision Log
 
-| ID | Decision | Status | Rationale |
-|---|---|---|---|
-| D-01 | Desktop only, no web app | **DECIDED** | The owner thinks a web version wouldn't be useful or fun. |
-| D-02 | Ship order: macOS → Windows → Linux (one shared codebase) | **DECIDED** | The owner accepts a staged release. |
-| D-03 | Tauri 2 over Electron or native per OS | **DECIDED** | Small footprint for an always-running dock; one codebase; plugin ecosystem. Trade-off: webview differences (R-02, R-03). |
-| D-04 | React + TypeScript + Vite | RECOMMENDED | Ecosystem for Motion, Rive, R3F. |
-| D-05 | Rust core + tauri-specta | **DECIDED** | Type-safe IPC; file system and symlink work. |
-| D-06 | SQLite local store | RECOMMENDED | Offline-first; feeds Wrapped. |
-| D-07 | Tailwind 4 + shadcn/ui + Figma token pipeline | RECOMMENDED | Fast, consistent design from Figma to code. |
-| D-08 | Motion + Rive + R3F/Blender/Spline | RECOMMENDED | Covers UI motion, interactive card states and 3D for "crazy ideas". |
-| D-09 | Aptabase for app telemetry | RECOMMENDED | Privacy-first, official Tauri plugin, free tier. |
-| D-10 | Astro + Cloudflare Pages + Plausible for website | RECOMMENDED | SEO, speed, privacy. |
-| D-11 | No custom backend in v1; Workers + D1 later | RECOMMENDED | Ship faster; add it only when community decks need it. |
-| D-12 | pnpm + Turborepo monorepo | RECOMMENDED | Shared tokens and schema between app and site. |
-| D-13 | GitHub Actions + tauri-action + release-please + Sentry | RECOMMENDED | Automated cross-OS builds and maintainability. |
-| D-14 | Telemetry: counts only, never content; opt-out | **DECIDED** (privacy baseline) | User trust; GDPR-friendly. |
-| D-15 | Wrapped computed locally | RECOMMENDED | Privacy; no backend needed. |
-| D-16 | Week 1 drag spike before any other work | **DECIDED** | R-01 is the single biggest technical risk. |
-| D-17 | Positioning around interaction, combos and casting rather than library features | RECOMMENDED | Market research (§5). |
-| D-18 | Functional features first; 3D, motion and visual design after | **DECIDED** | Owner decision 2026-12-23. |
-| D-19 | Visual theme stays open. Prototype each option and hybrids, then choose (Q-02) | **DECIDED** | Owner decision 2026-12-23. |
-| D-20 | A cast inserts text only and never sends | **DECIDED** | A wrong drop does no harm. |
-| D-21 | One app with a motion switch; motion off keeps every feature | **DECIDED** | Follows the macOS setting by default. |
-| D-22 | Component library is Storybook on localhost with Git history, not Figma | **DECIDED** | It can run the real 3D and drag behaviour. |
-| D-23 | Public repository, MIT licence (Q-04) | **DECIDED** | Community goal. |
-| D-24 | CI and tests cover macOS only until the owner approves the macOS app. Replaces the all-OS builds in §8.3 and R-02 | **DECIDED** | Owner decision 2026-12-23. |
-| D-25 | Apple Developer Program is paid for later, before release | **DECIDED** | Development does not need it. |
-| D-26 | Portfolio quality and real users have equal priority; no deadline | **DECIDED** | Owner decision 2026-12-23. |
+| ID   | Decision                                                                                                          | Status                         | Rationale                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| D-01 | Desktop only, no web app                                                                                          | **DECIDED**                    | The owner thinks a web version wouldn't be useful or fun.                                                                |
+| D-02 | Ship order: macOS → Windows → Linux (one shared codebase)                                                         | **DECIDED**                    | The owner accepts a staged release.                                                                                      |
+| D-03 | Tauri 2 over Electron or native per OS                                                                            | **DECIDED**                    | Small footprint for an always-running dock; one codebase; plugin ecosystem. Trade-off: webview differences (R-02, R-03). |
+| D-04 | React + TypeScript + Vite                                                                                         | RECOMMENDED                    | Ecosystem for Motion, Rive, R3F.                                                                                         |
+| D-05 | Rust core + tauri-specta                                                                                          | **DECIDED**                    | Type-safe IPC; file system and symlink work.                                                                             |
+| D-06 | SQLite local store                                                                                                | RECOMMENDED                    | Offline-first; feeds Wrapped.                                                                                            |
+| D-07 | Tailwind 4 + shadcn/ui + Figma token pipeline                                                                     | RECOMMENDED                    | Fast, consistent design from Figma to code.                                                                              |
+| D-08 | Motion + Rive + R3F/Blender/Spline                                                                                | RECOMMENDED                    | Covers UI motion, interactive card states and 3D for "crazy ideas".                                                      |
+| D-09 | Aptabase for app telemetry                                                                                        | RECOMMENDED                    | Privacy-first, official Tauri plugin, free tier.                                                                         |
+| D-10 | Astro + Cloudflare Pages + Plausible for website                                                                  | RECOMMENDED                    | SEO, speed, privacy.                                                                                                     |
+| D-11 | No custom backend in v1; Workers + D1 later                                                                       | RECOMMENDED                    | Ship faster; add it only when community decks need it.                                                                   |
+| D-12 | pnpm + Turborepo monorepo                                                                                         | RECOMMENDED                    | Shared tokens and schema between app and site.                                                                           |
+| D-13 | GitHub Actions + tauri-action + release-please + Sentry                                                           | RECOMMENDED                    | Automated cross-OS builds and maintainability.                                                                           |
+| D-14 | Telemetry: counts only, never content; opt-out                                                                    | **DECIDED** (privacy baseline) | User trust; GDPR-friendly.                                                                                               |
+| D-15 | Wrapped computed locally                                                                                          | RECOMMENDED                    | Privacy; no backend needed.                                                                                              |
+| D-16 | Week 1 drag spike before any other work                                                                           | **DECIDED**                    | R-01 is the single biggest technical risk.                                                                               |
+| D-17 | Positioning around interaction, combos and casting rather than library features                                   | RECOMMENDED                    | Market research (§5).                                                                                                    |
+| D-18 | Functional features first; 3D, motion and visual design after                                                     | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
+| D-19 | Visual theme stays open. Prototype each option and hybrids, then choose (Q-02)                                    | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
+| D-20 | A cast inserts text only and never sends                                                                          | **DECIDED**                    | A wrong drop does no harm.                                                                                               |
+| D-21 | One app with a motion switch; motion off keeps every feature                                                      | **DECIDED**                    | Follows the macOS setting by default.                                                                                    |
+| D-22 | Component library is Storybook on localhost with Git history, not Figma                                           | **DECIDED**                    | It can run the real 3D and drag behaviour.                                                                               |
+| D-23 | Public repository, MIT licence (Q-04)                                                                             | **DECIDED**                    | Community goal.                                                                                                          |
+| D-24 | CI and tests cover macOS only until the owner approves the macOS app. Replaces the all-OS builds in §8.3 and R-02 | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
+| D-25 | Apple Developer Program is paid for later, before release                                                         | **DECIDED**                    | Development does not need it.                                                                                            |
+| D-26 | Portfolio quality and real users have equal priority; no deadline                                                 | **DECIDED**                    | Owner decision 2026-12-23.                                                                                               |
+| D-27 | Drag cards as native text on macOS ([ADR 1](adr/0001-drag-native-text.md))                                        | RECOMMENDED                    | Most reliable method in real drags; confirm in signed-in apps.                                                           |
 
 ---
 
@@ -477,22 +537,23 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 
 ## 13. Open Questions
 
-| ID | Question | Notes |
-|---|---|---|
-| Q-01 | Final product name | "Spellbook" is a placeholder. Check domain and trademark availability. |
-| Q-02 | Visual theme: fantasy spells, tarot, trading-card game, or a minimal "cards" look? | Affects Rive art direction and branding. |
-| Q-03 | Form factor: floating dock, edge-docked drawer, menu-bar popover, or all of these? | Decide after the drag spike. |
-| Q-04 | Open-source license (MIT / Apache-2.0 / GPL) and monetization, if any | Community goal suggests open source. |
-| Q-05 | Deck file extension and share-link format | e.g. `.spelldeck`. |
-| Q-06 | Which built-in prompt library to ship (write our own vs. curate openly licensed ones) | Check licenses. |
-| Q-07 | Telemetry opt-in vs. opt-out default | Aptabase is anonymous; still decide and document. |
-| Q-08 | Smart-drop target detection method per OS | Active-window APIs need permissions on macOS. |
+| ID   | Question                                                                              | Notes                                                                  |
+| ---- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Q-01 | Final product name                                                                    | "Spellbook" is a placeholder. Check domain and trademark availability. |
+| Q-02 | Visual theme: fantasy spells, tarot, trading-card game, or a minimal "cards" look?    | Affects Rive art direction and branding.                               |
+| Q-03 | Form factor: floating dock, edge-docked drawer, menu-bar popover, or all of these?    | Decide after the drag spike.                                           |
+| Q-04 | Open-source license (MIT / Apache-2.0 / GPL) and monetization, if any                 | Community goal suggests open source.                                   |
+| Q-05 | Deck file extension and share-link format                                             | e.g. `.spelldeck`.                                                     |
+| Q-06 | Which built-in prompt library to ship (write our own vs. curate openly licensed ones) | Check licenses.                                                        |
+| Q-07 | Telemetry opt-in vs. opt-out default                                                  | Aptabase is anonymous; still decide and document.                      |
+| Q-08 | Smart-drop target detection method per OS                                             | Active-window APIs need permissions on macOS.                          |
 
 ---
 
 ## 14. References
 
 **Competitors: prompt managers**
+
 - PromptNest: https://apps.apple.com/app/id6757267731
 - Prompt Library: https://www.producthunt.com/products/prompt-library
 - AINoter: https://apps.apple.com/app/id6756668862
@@ -501,6 +562,7 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 - Magic Potion: https://futuretools.io/tools/magic-potion
 
 **Competitors: skill managers**
+
 - Anvil: https://github.com/s0up4200/anvil
 - Skiller: https://github.com/gannonh/skiller
 - Skills Manager (xingkongliang): https://github.com/xingkongliang/skills-manager
@@ -510,9 +572,11 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 - AgentSkills: https://github.com/chrlsio/agent-skills
 
 **Card-metaphor precedents**
+
 - Microsoft DevBlogs, prompts as playing cards: https://devblogs.microsoft.com/all-things-azure/turning-ai-prompts-into-playing-cards-a-platform-engineering-experiment
 
 **Technical**
+
 - skills.sh / Vercel skills intro: https://vercel.com/blog/introducing-skills
 - drag-rs / tauri-plugin-drag: https://github.com/spacedriveapp/drag-rs, https://docs.crabnebula.dev/plugins/drag-rs/
 - Electron native file drag & drop: https://www.electronjs.org/docs/latest/tutorial/native-file-drag-drop
@@ -523,7 +587,8 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 
 ## Changelog
 
-| Date | Change |
-|---|---|
+| Date       | Change                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | Initial handoff created from the ideation chat: idea, market research, stack, telemetry, Wrapped, roadmap, risks, decisions. |
-| 2026-12-23 | First interview round: added D-18 to D-26; confirmed D-03, D-05 and D-16. |
+| 2026-12-23 | First interview round: added D-18 to D-26; confirmed D-03, D-05 and D-16.                                                    |
+| 2026-12-23 | Drag spike: native text drag works on macOS. Added D-27 and ADR 1.                                                           |
