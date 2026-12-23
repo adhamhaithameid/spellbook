@@ -53,3 +53,10 @@ tempfile = "3.27.0"
 [features]
 # Tests only: a WebDriver server, a window that stays hidden and a private clipboard.
 e2e = ["dep:tauri-plugin-wdio-webdriver"]
+
+# Full debug data for every library makes the build folder larger than 9 GB.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

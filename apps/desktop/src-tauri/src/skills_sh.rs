@@ -21,7 +21,7 @@ pub fn search(query: &str) -> Result<Vec<Listing>, String> {
         skills: Vec<Listing>,
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(20)))
         .build()
         .into();
     agent
@@ -89,6 +89,27 @@ fn run(home: &Path, args: &[&str]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Uses the network and npm. Run with `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn find_install_and_update_a_real_skill() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::create_dir(home.path().join(".claude")).unwrap();
+        let found = search("frontend-design").unwrap();
+        let listing = found
+            .iter()
+            .find(|l| l.source == "anthropics/skills")
+            .unwrap();
+        install(home.path(), &listing.source, &listing.skill).unwrap();
+        let skills = crate::skills::scan(home.path());
+        assert_eq!(skills.len(), 1);
+        assert_eq!(skills[0].name, "frontend-design");
+        update(home.path(), "frontend-design").unwrap();
+        let error = install(home.path(), "anthropics/skills", "no-such-skill").unwrap_err();
+        assert!(!error.is_empty());
+        assert_eq!(crate::skills::scan(home.path()).len(), 1);
+    }
 
     #[test]
     fn options_and_wildcards_are_rejected() {

@@ -27,6 +27,9 @@ jobs:
       - run: pnpm check:rust
       - name: Generated types are current
         run: git diff --exit-code
+      - name: Install a real skill from skills.sh
+        run: cargo test -- --ignored
+        working-directory: apps/desktop/src-tauri
       - run: pnpm --filter @spellbook/desktop test:e2e
       - name: Cast into real apps
         run: |
