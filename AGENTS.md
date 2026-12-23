@@ -21,6 +21,14 @@ Read `docs/HANDOFF.md` before a change of scope or architecture. Update its deci
 - `tests/drag/run.sh` moves the real mouse. Leave it to CI. Do not run it on the owner's Mac without a time slot.
 - Rust: use the rustup cargo (`~/.cargo/bin/cargo`). `rust-toolchain.toml` pins the version.
 
+## Code maps
+
+They are local and not in Git. Use them before you search the code, and update them after a large change.
+
+- `codebase-index update`, then `codebase-index search "<question>"`, `symbol`, `refs` or `impact`
+- `graphify update .`, then `graphify explain "<name>"` or `graphify path "<a>" "<b>"`
+- `floorplan/index.html`: a picture of the whole system. Ask the floorplan skill to refresh it.
+
 ## Tasks
 
 Beads holds all work: module (epic) → ticket (feature) → task.
