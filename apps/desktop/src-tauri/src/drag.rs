@@ -189,7 +189,9 @@ pub fn start(
         parts,
         options,
         target: RefCell::default(),
-        text: RefCell::new(text),
+        // Empty, so that the first move writes the text. Apps ignore a drag that has only
+        // the text of the dragging item: CI showed that a text view never sees it.
+        text: RefCell::default(),
         began: Cell::new(Some(began)),
         on_end,
     });
