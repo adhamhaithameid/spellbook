@@ -262,6 +262,7 @@ pub fn run() {
                 home,
                 store: Mutex::new(store),
             });
+            drag::warm_up();
             shell::setup(app, &hotkey)?;
             Ok(())
         })

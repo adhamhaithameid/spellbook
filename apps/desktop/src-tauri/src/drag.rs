@@ -1,5 +1,8 @@
 //! Native macOS text drag and clipboard.
-use std::cell::RefCell;
+use std::{
+    cell::{Cell, RefCell},
+    time::Instant,
+};
 
 use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
@@ -9,11 +12,11 @@ use objc2::{
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
     NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboard,
-    NSPasteboardTypeString, NSRunningApplication, NSView,
+    NSPasteboardNameDrag, NSPasteboardTypeString, NSRunningApplication, NSView,
 };
 use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption};
 use objc2_foundation::{
-    NSArray, NSData, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString,
+    NSArray, NSData, NSDictionary, NSNumber, NSPoint, NSProcessInfo, NSRect, NSSize, NSString,
 };
 
 use crate::compose::{Options, Part, Target, compose};
@@ -26,6 +29,8 @@ struct Ivars {
     options: Options,
     target: RefCell<Option<String>>,
     text: RefCell<String>,
+    /// When the drag began, until the first move.
+    began: Cell<Option<Instant>>,
     on_end: OnEnd,
 }
 
@@ -53,6 +58,9 @@ define_class!(
         #[unsafe(method(draggingSession:movedToPoint:))]
         fn moved(&self, session: &NSDraggingSession, _: NSPoint) {
             let ivars = self.ivars();
+            if let Some(began) = ivars.began.take() {
+                eprintln!("the drag moved after {} ms", began.elapsed().as_millis());
+            }
             let target = app_under_pointer();
             let text = compose(
                 &ivars.parts,
@@ -123,6 +131,12 @@ fn app_under_pointer() -> Option<String> {
         .map(|id| id.to_string())
 }
 
+/// The first use of these system services is slow. Do it before the first drag.
+pub fn warm_up() {
+    app_under_pointer();
+    NSPasteboard::pasteboardWithName(unsafe { NSPasteboardNameDrag }).changeCount();
+}
+
 /// Starts a drag from `view`. Must run on the main thread while the mouse button is down.
 pub fn start(
     view: &NSView,
@@ -132,6 +146,7 @@ pub fn start(
     size: (f64, f64),
     on_end: OnEnd,
 ) -> Result<(), String> {
+    let began = Instant::now();
     let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
     // AppKit ends a drag at once if it starts after the button is up.
     if NSEvent::pressedMouseButtons() & 1 == 0 {
@@ -175,6 +190,7 @@ pub fn start(
         options,
         target: RefCell::default(),
         text: RefCell::new(text),
+        began: Cell::new(Some(began)),
         on_end,
     });
     let source: Retained<Source> = unsafe { msg_send![super(source), init] };
@@ -182,6 +198,12 @@ pub fn start(
         &NSArray::from_retained_slice(&[item]),
         &event,
         ProtocolObject::from_ref(&*source),
+    );
+    // The age of the last mouse event shows how long the page and the picture took.
+    eprintln!(
+        "the drag started: {} ms in AppKit, last event {:.0} ms ago",
+        began.elapsed().as_millis(),
+        (NSProcessInfo::processInfo().systemUptime() - timestamp) * 1000.0
     );
     Ok(())
 }

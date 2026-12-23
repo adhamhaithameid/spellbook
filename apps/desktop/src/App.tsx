@@ -70,6 +70,20 @@ export default function App() {
       stop.then((off) => off());
     };
   }, [reload]);
+  useEffect(() => {
+    // The first picture loads fonts. Do it before the first drag.
+    const id = "warm-up";
+    dragImage([
+      {
+        id,
+        kind: "prompt",
+        title: id,
+        text: "",
+        category: "",
+        prompt: { id, title: id, body: "", category: "" },
+      },
+    ]);
+  }, []);
   useMotion(data?.settings.motion ?? "system");
 
   if (!data) return <p role="status">{message || "Loading…"}</p>;
