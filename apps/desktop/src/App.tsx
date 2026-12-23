@@ -1,10 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
+import { invoke } from "@tauri-apps/api/core";
 import { type DragEvent, useState } from "react";
 import "./app.css";
 
 // Phase 0 spike (HANDOFF §9.1): which drag method drops text into other apps?
-const TEXT = "SPELLBOOK-SPIKE Act as a senior front-end engineer.\nReview {{page}} — café ✓";
+const TEXT =
+  "SPELLBOOK-SPIKE Act as a senior front-end engineer.\nReview {{page}} — café ✓";
 
 function dragImage(): string {
   const canvas = document.createElement("canvas");
@@ -48,23 +49,25 @@ export default function App() {
 
   return (
     <main>
-      <div className="cards">
-        <div
+      <ul className="cards">
+        <li
           className="card"
           draggable
           onDragStart={onHtml5}
           onDragEnd={(e) => add(`html5: ended (${e.dataTransfer.dropEffect})`)}
         >
           1. HTML5 text
-        </div>
-        <div className="card" draggable onDragStart={native("native-text")}>
+        </li>
+        <li className="card" draggable onDragStart={native("native-text")}>
           2. Native text
-        </div>
-        <div className="card" draggable onDragStart={native("file")}>
+        </li>
+        <li className="card" draggable onDragStart={native("file")}>
           3. File (.md)
-        </div>
-      </div>
-      <pre aria-live="polite">{log.join("\n") || "Drag a card into another app."}</pre>
+        </li>
+      </ul>
+      <pre aria-live="polite">
+        {log.join("\n") || "Drag a card into another app."}
+      </pre>
     </main>
   );
 }
