@@ -174,7 +174,7 @@ fn drag_cast(
     let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ns_window.cast() };
     let view = ns_window.contentView().ok_or("the window is empty")?;
     let handle = window.app_handle().clone();
-    drag::start(
+    let started = drag::start(
         &view,
         parts,
         options,
@@ -193,7 +193,11 @@ fn drag_cast(
             }
             let _ = handle.emit("drag-ended", target.is_some());
         }),
-    )
+    );
+    if let Err(error) = &started {
+        eprintln!("could not start the drag: {error}");
+    }
+    started
 }
 
 #[tauri::command]

@@ -69,6 +69,9 @@ define_class!(
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _: &NSDraggingSession, _: NSPoint, operation: NSDragOperation) {
             let ivars = self.ivars();
+            if operation == NSDragOperation::None {
+                eprintln!("no app took the card: {:?}", ivars.target.borrow());
+            }
             let target = ivars.target.borrow().clone().unwrap_or_default();
             (ivars.on_end)((operation != NSDragOperation::None).then_some(target));
         }
@@ -130,6 +133,10 @@ pub fn start(
     on_end: OnEnd,
 ) -> Result<(), String> {
     let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
+    // AppKit ends a drag at once if it starts after the button is up.
+    if NSEvent::pressedMouseButtons() & 1 == 0 {
+        return Err("You released the card before the drag started. Try again.".into());
+    }
     let window = view.window().ok_or("the window is closed")?;
     let content = window.contentView().ok_or("the window is empty")?;
     let image = NSImage::initWithData(NSImage::alloc(), &NSData::from_vec(png))
