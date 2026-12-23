@@ -38,6 +38,12 @@ export class Overlay {
     this.world.step = this.step;
   }
 
+  /** For a bug report. */
+  get health() {
+    const { frames, late } = this.world.drawn;
+    return `${frames} frames, ${late} from the timer, page ${document.visibilityState}`;
+  }
+
   set onSlow(report: (message: string) => void) {
     this.world.onSlow = report;
   }
@@ -63,6 +69,7 @@ export class Overlay {
     this.style = styleOf(spell.style);
     this.world.light(this.style);
     this.state = "drag";
+    this.world.shown = true;
     this.time = 0;
     this.seen = undefined;
     this.size.jump(spell.width * 1.1);
@@ -120,10 +127,8 @@ export class Overlay {
 
   /** Nothing accepted the card. The light goes out. */
   cancel() {
-    this.clear();
     this.world.fx.clear();
-    this.world.wake();
-    this.onEnd();
+    this.finish();
   }
 
   dispose() {
@@ -203,6 +208,9 @@ export class Overlay {
 
   private finish() {
     this.clear();
+    // One empty frame, so that the next spell does not start with an old picture.
+    this.world.wake();
+    this.world.shown = false;
     this.onEnd();
   }
 }

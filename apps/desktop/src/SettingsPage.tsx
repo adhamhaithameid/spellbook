@@ -20,64 +20,85 @@ export function SettingsPage(props: {
         sound={settings.sound}
         onChange={(card_style) => save({ card_style })}
       />
-      <label>
-        A skill card inserts
-        <select
-          value={settings.skill_format}
-          onChange={(e) =>
-            save({ skill_format: e.target.value as SkillFormat })
-          }
-        >
-          <option value="auto">
-            /name in coding agents, a sentence elsewhere
-          </option>
-          <option value="slash">Always /name</option>
-          <option value="sentence">Always a sentence</option>
-        </select>
-      </label>
-      <label>
-        Motion
-        <select
-          value={settings.motion}
-          onChange={(e) => save({ motion: e.target.value as Motion })}
-        >
-          <option value="system">Same as macOS</option>
-          <option value="full">Full</option>
-          <option value="reduced">Reduced</option>
-        </select>
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={settings.sound}
-          onChange={(e) => save({ sound: e.target.checked })}
-        />
-        Spell sounds
-      </label>
-      <Hotkey value={settings.hotkey} onSave={(hotkey) => save({ hotkey })} />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={settings.terminal_line_breaks}
-          onChange={(e) => save({ terminal_line_breaks: e.target.checked })}
-        />
-        Keep line breaks in terminals
-      </label>
-      <p>
-        Caution: a plain shell runs each line of a cast as a command when line
-        breaks are kept.
-      </p>
+      <h2>Casting</h2>
+      <div className="group">
+        <label className="row">
+          A skill card inserts
+          <select
+            value={settings.skill_format}
+            onChange={(e) =>
+              save({ skill_format: e.target.value as SkillFormat })
+            }
+          >
+            <option value="auto">/name in coding agents</option>
+            <option value="slash">Always /name</option>
+            <option value="sentence">Always a sentence</option>
+          </select>
+        </label>
+        <label className="row">
+          <span>
+            Keep line breaks in terminals
+            <small>
+              Caution: a plain shell then runs each line as a command.
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={settings.terminal_line_breaks}
+            onChange={(e) => save({ terminal_line_breaks: e.target.checked })}
+          />
+        </label>
+        <Hotkey value={settings.hotkey} onSave={(hotkey) => save({ hotkey })} />
+      </div>
+      <h2>Magic</h2>
+      <div className="group">
+        <label className="row">
+          Motion
+          <select
+            value={settings.motion}
+            onChange={(e) => save({ motion: e.target.value as Motion })}
+          >
+            <option value="system">Same as macOS</option>
+            <option value="full">Full</option>
+            <option value="reduced">Reduced</option>
+          </select>
+        </label>
+        <label className="row">
+          Spell sounds
+          <input
+            type="checkbox"
+            className="switch"
+            checked={settings.sound}
+            onChange={(e) => save({ sound: e.target.checked })}
+          />
+        </label>
+      </div>
     </main>
   );
 }
+
+const SYMBOLS: Record<string, string> = {
+  Control: "⌃",
+  Alt: "⌥",
+  Shift: "⇧",
+  Super: "⌘",
+};
+
+/** `Alt+Space` as macOS writes it: ⌥ Space. */
+const keys = (hotkey: string) =>
+  hotkey
+    .split("+")
+    .map((key) => SYMBOLS[key] ?? key.replace(/^(Key|Digit)/, ""))
+    .join(" ");
 
 const MODIFIERS = ["Meta", "Alt", "Control", "Shift"];
 
 function Hotkey(props: { value: string; onSave: (hotkey: string) => void }) {
   const [listening, setListening] = useState(false);
   return (
-    <div className="field">
-      <span id="hotkey">Hotkey</span>
+    <div className="row">
+      <span id="hotkey">Open Spellbook</span>
       <button
         type="button"
         aria-describedby="hotkey"
@@ -102,7 +123,7 @@ function Hotkey(props: { value: string; onSave: (hotkey: string) => void }) {
           props.onSave([...keys, event.code].join("+"));
         }}
       >
-        {listening ? "Press the new keys…" : props.value}
+        {listening ? "Press the new keys…" : keys(props.value)}
       </button>
     </div>
   );

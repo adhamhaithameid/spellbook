@@ -74,7 +74,7 @@ cast() {
   screencapture -x "$out/panel-$card.png" || true
   casts=$((casts + 1))
   (sleep 0.9; screencapture -x "$out/drag-$casts.png") &
-  "$work/screen" drag $((x + 54 + 74 * (card - 1))) $((y + 240)) "$@"
+  "$work/screen" drag $((x + 67 + 86 * (card - 1))) $((y + 250)) "$@"
   sleep 0.4
   screencapture -x "$out/spell-$casts.png" || true
   sleep 1
@@ -114,4 +114,8 @@ if [[ $rows != 5 ]]; then
   failed=1
 fi
 cat "$work/app.log"
+if ! grep -q "3D cards: [1-9]" "$work/app.log" || ! grep -q "spell: [1-9]" "$work/app.log"; then
+  echo "FAIL  the 3D cards or the spells were not drawn"
+  failed=1
+fi
 exit $failed

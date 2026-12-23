@@ -12,7 +12,7 @@ use tauri_nspanel::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const PANEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize::new(760.0, 500.0);
+const SIZE: LogicalSize<f64> = LogicalSize::new(840.0, 540.0);
 
 tauri_panel! {
     panel!(SpellPanel {
@@ -117,12 +117,14 @@ pub fn show(handle: &AppHandle) {
 pub fn hide(handle: &AppHandle) {
     if let Ok(panel) = handle.get_webview_panel(PANEL) {
         panel.hide();
+        // The page stops its animation.
+        let _ = handle.emit_to(PANEL, "hidden", ());
     }
 }
 
 fn toggle(handle: &AppHandle) {
     match handle.get_webview_panel(PANEL) {
-        Ok(panel) if panel.is_visible() => panel.hide(),
+        Ok(panel) if panel.is_visible() => hide(handle),
         _ => show(handle),
     }
 }

@@ -2,8 +2,6 @@ import { STYLES, type StyleId } from "@spellbook/cards";
 import { type RefObject, useEffect, useRef } from "react";
 import { useStage } from "./useStage";
 
-const KINDS = ["skill", "prompt", "combo", "skill", "prompt"] as const;
-
 /** One real card of each style. A click selects the style and shows its spell. */
 export function StylePicker(props: {
   value: StyleId;
@@ -27,15 +25,14 @@ export function StylePicker(props: {
 
   useEffect(() => {
     stage?.sync(
-      STYLES.flatMap((style, i) => {
+      STYLES.flatMap((style) => {
         const element = items.current.get(style.id);
-        const kind = KINDS[i % KINDS.length] ?? "skill";
         return element
           ? [
               {
                 data: {
                   id: style.id,
-                  kind,
+                  kind: "skill" as const,
                   title: style.name,
                   text: style.idea,
                 },
@@ -55,6 +52,7 @@ export function StylePicker(props: {
         {STYLES.map((style) => (
           <label
             key={style.id}
+            title={style.idea}
             onPointerMove={(e) => stage?.hover(style.id, e.clientX, e.clientY)}
             onPointerLeave={() => stage?.hover()}
           >

@@ -26,6 +26,14 @@ export class World {
   private sun = new THREE.DirectionalLight();
   private ground: THREE.Mesh;
   private frame = 0;
+  private timer = 0;
+  /** Frames drawn since the start, and how many of them a timer had to start. */
+  readonly drawn = { frames: 0, late: 0 };
+  /**
+   * An app window can be on screen while WebKit calls its page hidden.
+   * The app sets this value. A web page leaves it empty.
+   */
+  shown?: boolean;
   private last = 0;
   private resizes: ResizeObserver;
   private pace = { frames: 0, time: -0.5 };
@@ -117,11 +125,30 @@ export class World {
     box.updateProjectionMatrix();
   }
 
+  private get visible() {
+    return this.shown ?? !document.hidden;
+  }
+
   wake = () => {
-    if (this.frame || document.hidden) return;
+    if (this.frame || !this.visible) return;
     this.last = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
+    this.next();
   };
+
+  private next() {
+    this.frame = requestAnimationFrame(this.tick);
+    // WebKit can hold back animation frames for a window that it calls hidden.
+    if (this.shown)
+      this.timer = window.setTimeout(
+        () => {
+          cancelAnimationFrame(this.frame);
+          this.drawn.late++;
+          this.tick(performance.now());
+          // After some late frames, the timer takes over at full speed.
+        },
+        this.drawn.late > 5 ? 16 : 90,
+      );
+  }
 
   /** Counts frames that follow each other. The first half second loads shaders. */
   private measure(dt: number) {
@@ -153,10 +180,11 @@ export class World {
     this.measure(dt);
     this.last = now;
     this.frame = 0;
+    this.drawn.frames++;
+    clearTimeout(this.timer);
     const moving = this.step(dt);
     this.draw();
-    if ((moving || this.fx.busy) && !document.hidden)
-      this.frame = requestAnimationFrame(this.tick);
+    if ((moving || this.fx.busy) && this.visible) this.next();
     else this.pace = { frames: 0, time: -0.2 };
   };
 
@@ -204,6 +232,7 @@ export class World {
 
   dispose() {
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.timer);
     this.frame = -1;
     this.resizes.disconnect();
     document.removeEventListener("visibilitychange", this.wake);

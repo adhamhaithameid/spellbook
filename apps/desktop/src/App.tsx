@@ -20,6 +20,7 @@ import { CardGrid } from "./CardGrid";
 import { Details } from "./Details";
 import { Directory } from "./Directory";
 import { DRAG_SIZE, dragImage } from "./dragImage";
+import { Icon } from "./Icon";
 import {
   blanks,
   buildCards,
@@ -31,6 +32,7 @@ import {
   type Values,
 } from "./model";
 import { PromptForm } from "./PromptForm";
+import { report } from "./report";
 import { SettingsPage } from "./SettingsPage";
 import { Stack } from "./Stack";
 import { useMotion } from "./useMotion";
@@ -110,6 +112,7 @@ function Loaded(
   const input = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const health = useRef(0);
   const frame = useRef<HTMLDivElement>(null);
   const stage = useStage({
     host,
@@ -168,6 +171,10 @@ function Loaded(
       input.current?.focus();
       input.current?.select();
       stage?.deal();
+      health.current ||= window.setTimeout(
+        () => report(`3D cards: ${stage?.health ?? "none"}`),
+        1800,
+      );
     });
     const landed = listen("drag-ended", () => stage?.land());
     return () => {
@@ -266,6 +273,14 @@ function Loaded(
     stage?.join(card.id);
   };
 
+  useEffect(() => {
+    // New results start at the top.
+    if (query || filter) frame.current?.scrollTo(0, 0);
+  }, [query, filter]);
+
+  const newPrompt = () =>
+    setEditing({ id: "", title: "", body: "", category: "" });
+
   const onSearchKey = (event: KeyboardEvent) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -301,10 +316,12 @@ function Loaded(
         <p role="status">{props.message}</p>
         <button
           type="button"
+          className="quiet"
           aria-label="Close"
+          title="Close (Esc)"
           onClick={() => commands.hide()}
         >
-          ×
+          <Icon name="close" />
         </button>
       </header>
       {view === "directory" && (
@@ -333,13 +350,19 @@ function Loaded(
               // biome-ignore lint/a11y/noAutofocus: a launcher starts in its search field
               autoFocus
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelectedId(undefined);
+              }}
               onKeyDown={onSearchKey}
             />
             <select
               aria-label="Filter"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setSelectedId(undefined);
+              }}
             >
               <option value="">All cards</option>
               <option value="favourites">Favourites</option>
@@ -352,13 +375,8 @@ function Loaded(
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() =>
-                setEditing({ id: "", title: "", body: "", category: "" })
-              }
-            >
-              New prompt
+            <button type="button" onClick={newPrompt}>
+              <Icon name="plus" /> New prompt
             </button>
           </div>
           <div className="frame" ref={frame}>
@@ -378,7 +396,52 @@ function Loaded(
               onCopy={(card) => copy([card])}
               onStack={addToStack}
             />
-            {found.length === 0 && <p>No cards match.</p>}
+            {found.length === 0 && (
+              <div className="empty">
+                {inHand ? (
+                  <>
+                    <h2>Your spellbook is empty</h2>
+                    <p>Write a prompt, or get a skill from skills.sh.</p>
+                    <div className="actions">
+                      <button type="button" onClick={newPrompt}>
+                        New prompt
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setView("directory")}
+                      >
+                        Get skills
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h2>No card matches</h2>
+                    <p>
+                      {query.trim()
+                        ? "Try another word, or look for it on skills.sh."
+                        : "There are no cards of this type."}
+                    </p>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuery("");
+                          setFilter("");
+                        }}
+                      >
+                        Show my hand
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            {inHand && found.length > 0 && (
+              <p className="note">
+                Drag a card into any app, or press Enter to copy it.
+              </p>
+            )}
             {found.length > LIMIT && (
               <p>{found.length - LIMIT} more. Type to narrow the list.</p>
             )}

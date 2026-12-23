@@ -106,7 +106,7 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await audit();
     await button("Save").click();
     await status("Saved.");
-    await button("Edit").click();
+    await field("Edit").click();
     await $("form textarea").setValue("Second text");
     await button("Save").click();
     await status("Saved.");
@@ -134,8 +134,9 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await button("Add to stack").click();
     await field("Move beta up").click();
     await audit();
+    await button("Save as combo").click();
     await field("Combo name").setValue("Pair");
-    await button("Save combo").click();
+    await $(".stack button[type=submit]").click();
     await status("Saved.");
     await find("pair");
     await app.browser.keys("Enter");
@@ -169,6 +170,7 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
   test("delete asks first", async () => {
     await find("mine");
     await card("Mine").click();
+    await $("summary=Manage").click();
     await button("Delete").click();
     await button("Delete forever?").click();
     await status("Deleted.");

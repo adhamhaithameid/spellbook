@@ -1,4 +1,6 @@
 import { Stage, type StyleId } from "@spellbook/cards";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { report } from "./report";
 
@@ -61,6 +63,24 @@ export function useStage(options: {
     stage.setStyle(style);
     stage.wake();
   }, [stage, style, reduced, sound]);
+
+  // The window knows if it is on the screen. WebKit can be wrong about that.
+  useEffect(() => {
+    if (!stage) return;
+    const set = (shown: boolean) => {
+      stage.shown = shown;
+    };
+    const stops = [
+      listen("shown", () => set(true)),
+      listen("hidden", () => set(false)),
+    ];
+    getCurrentWindow()
+      .isVisible()
+      .then((shown) => typeof shown === "boolean" && set(shown));
+    return () => {
+      for (const stop of stops) stop.then((off) => off());
+    };
+  }, [stage]);
 
   return stage;
 }

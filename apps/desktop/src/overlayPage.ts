@@ -18,6 +18,7 @@ export function startOverlay() {
   overlay.warmUp();
   overlay.onSlow = report;
   overlay.onEnd = () => {
+    report(`spell: ${overlay.health}`);
     commands.hideOverlay();
   };
   listen<Spell>("spell", (e) => overlay.begin(e.payload));

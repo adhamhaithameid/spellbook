@@ -172,6 +172,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@phosphor-icons/core':
+        specifier: ^2.1.1
+        version: 2.1.1
       '@spellbook/cards':
         specifier: workspace:*
         version: link:../../packages/cards

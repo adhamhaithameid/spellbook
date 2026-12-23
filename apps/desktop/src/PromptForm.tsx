@@ -18,42 +18,50 @@ export function PromptForm(props: {
         props.onSave(prompt);
       }}
     >
-      <label>
-        Title
-        <input
-          // biome-ignore lint/a11y/noAutofocus: the user asked for this form
-          autoFocus
-          required
-          value={prompt.title}
-          onChange={(e) => set({ title: e.target.value })}
-        />
-      </label>
-      <label>
-        Category
-        <input
-          list="categories"
-          value={prompt.category}
-          onChange={(e) => set({ category: e.target.value })}
-        />
-      </label>
-      <datalist id="categories">
-        {props.categories.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-      <label>
-        Text. Write {"{{name}}"} for a blank.
-        <textarea
-          required
-          rows={9}
-          value={prompt.body}
-          onChange={(e) => set({ body: e.target.value })}
-        />
-      </label>
-      <div className="actions">
-        <button type="submit">Save</button>
+      <div className="scroll">
+        <h2>{prompt.id ? "Edit prompt" : "New prompt"}</h2>
+        <label>
+          Title
+          <input
+            // biome-ignore lint/a11y/noAutofocus: the user asked for this form
+            autoFocus
+            required
+            value={prompt.title}
+            onChange={(e) => set({ title: e.target.value })}
+          />
+        </label>
+        <label className="grow">
+          Text
+          <textarea
+            required
+            aria-describedby="blank-help"
+            value={prompt.body}
+            onChange={(e) => set({ body: e.target.value })}
+          />
+        </label>
+        <p id="blank-help">
+          Write {"{{name}}"} for a blank to fill in at each cast.
+        </p>
+        <label>
+          Category
+          <input
+            list="categories"
+            value={prompt.category}
+            onChange={(e) => set({ category: e.target.value })}
+          />
+        </label>
+        <datalist id="categories">
+          {props.categories.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+      </div>
+      <div className="foot">
         <button type="button" onClick={props.onCancel}>
           Cancel
+        </button>
+        <button type="submit" className="primary">
+          Save
         </button>
       </div>
     </form>

@@ -92,6 +92,18 @@ export class Stage {
     return this.calm || this.world.still;
   }
 
+  /** Tells the stage that its window is on the screen, or not. */
+  set shown(value: boolean) {
+    this.world.shown = value;
+    this.world.wake();
+  }
+
+  /** For a bug report. */
+  get health() {
+    const { frames, late } = this.world.drawn;
+    return `${frames} frames, ${late} from the timer, page ${document.visibilityState}`;
+  }
+
   set onSlow(report: (message: string) => void) {
     this.world.onSlow = report;
   }
@@ -342,7 +354,9 @@ export class Stage {
         height: box.height,
       };
       const [x, y] = world.at(actor.box.x, actor.box.y);
-      group.position.set(x, y + bob * 1.6, actor.z.value);
+      // A raised card stays above its element. Without this, perspective moves it out.
+      const near = 1 - actor.z.value / world.camera.position.z;
+      group.position.set(x * near, (y + bob * 1.6) * near, actor.z.value);
       group.rotation.set(
         actor.pitch.value + bob * 0.012,
         actor.yaw.value +

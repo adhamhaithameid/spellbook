@@ -82,6 +82,46 @@ function wrap(
   return y + Math.min(rows.length, lines) * leading;
 }
 
+/** Writes a title as large as possible. A long name gets smaller type and more lines. */
+function title(
+  ctx: Ctx,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  font: (size: number) => string,
+  largest: number,
+) {
+  let size = largest;
+  for (; size > 50; size -= 4) {
+    ctx.font = font(size);
+    const words = text.split(/(?<=[\s-])/);
+    let rows = 1;
+    let row = "";
+    let fits = true;
+    for (const word of words) {
+      if (ctx.measureText(word.trimEnd()).width > width) fits = false;
+      if (row && ctx.measureText((row + word).trimEnd()).width > width) {
+        rows++;
+        row = word;
+      } else row += word;
+    }
+    if (fits && rows * size * 0.95 <= height) break;
+  }
+  ctx.font = font(size);
+  const leading = size * 0.95;
+  return wrap(
+    ctx,
+    text,
+    x,
+    y - (largest - size) * 0.7,
+    width,
+    leading,
+    Math.max(1, Math.floor(height / leading)),
+  );
+}
+
 function icon(ctx: Ctx, card: CardData, x: number, y: number, size: number) {
   ctx.save();
   ctx.translate(x - size / 2, y - size / 2);
@@ -132,11 +172,19 @@ const trading: CardStyle = {
     ctx.fillStyle = "#f3ecdf";
     icon(ctx, card, w / 2, 26 + h * 0.26, 250);
     ctx.fillStyle = "#23201b";
-    ctx.font = `700 74px ${CONDENSED}`;
-    const y = wrap(ctx, card.title, 36, h * 0.52 + 100, w - 60, 70, 2);
-    ctx.font = `500 46px ${CONDENSED}`;
+    const y = title(
+      ctx,
+      card.title,
+      36,
+      h * 0.52 + 100,
+      w - 60,
+      150,
+      (size) => `700 ${size}px ${CONDENSED}`,
+      74,
+    );
+    ctx.font = `500 52px ${CONDENSED}`;
     ctx.fillStyle = "#575047";
-    wrap(ctx, card.text, 36, y - 4, w - 60, 50, 3);
+    wrap(ctx, card.text, 36, y + 2, w - 60, 54, Math.floor((h - y - 10) / 54));
   },
   foil: {
     material: {
@@ -188,13 +236,21 @@ const arcane: CardStyle = {
     ctx.strokeRect(34, 34, w - 68, h - 68);
     ctx.fillStyle = "#33230f";
     ctx.textAlign = "center";
-    ctx.font = `600 68px ${SERIF}`;
-    const y = wrap(ctx, card.title, w / 2, 128, w - 110, 70, 2);
+    const y = title(
+      ctx,
+      card.title,
+      w / 2,
+      128,
+      w - 110,
+      150,
+      (size) => `600 ${size}px ${SERIF}`,
+      68,
+    );
     ctx.fillStyle = "#6b3318";
     icon(ctx, card, w / 2, y + 90, 200);
     ctx.fillStyle = "#4b3820";
-    ctx.font = `400 43px ${SERIF}`;
-    wrap(ctx, card.text, w / 2, y + 262, w - 110, 52, 4);
+    ctx.font = `400 50px ${SERIF}`;
+    wrap(ctx, card.text, w / 2, y + 262, w - 110, 56, 4);
   },
 };
 
@@ -225,8 +281,16 @@ const tarot: CardStyle = {
     ctx.font = `700 66px ${DIDOT}`;
     ctx.fillText(NUMERALS[card.kind], w / 2, 112);
     icon(ctx, card, w / 2, h * 0.45, 330);
-    ctx.font = `700 66px ${DIDOT}`;
-    wrap(ctx, card.title, w / 2, h - 158, w - 120, 68, 2);
+    title(
+      ctx,
+      card.title,
+      w / 2,
+      h - 158,
+      w - 120,
+      136,
+      (size) => `700 ${size}px ${DIDOT}`,
+      66,
+    );
   },
   foil: {
     material: {
@@ -271,10 +335,18 @@ const desk: CardStyle = {
     ctx.fillStyle = "#8fb3c6";
     for (let y = 212; y < h - 20; y += 60) ctx.fillRect(0, y, w, 3);
     ctx.fillStyle = "#26231d";
-    ctx.font = `600 54px ${TYPEWRITER}`;
-    wrap(ctx, card.title, 36, 70, w - 150, 56, 2);
+    title(
+      ctx,
+      card.title,
+      36,
+      66,
+      w - 150,
+      116,
+      (size) => `600 ${size}px ${TYPEWRITER}`,
+      56,
+    );
     icon(ctx, card, w - 74, 76, 80);
-    ctx.font = `400 47px ${TYPEWRITER}`;
+    ctx.font = `400 50px ${TYPEWRITER}`;
     wrap(ctx, card.text, 36, 203, w - 66, 60, 9);
   },
 };
@@ -301,12 +373,20 @@ const ticket: CardStyle = {
     ctx.fillRect(0, 0, w, h * 0.77);
     ctx.fillStyle = "#f3ecdf";
     ctx.fillRect(0, h * 0.77, w, h * 0.23);
-    ctx.font = `700 82px ${CONDENSED}`;
-    wrap(ctx, card.title, 40, 108, w - 70, 76, 2);
+    title(
+      ctx,
+      card.title,
+      40,
+      108,
+      w - 70,
+      170,
+      (size) => `700 ${size}px ${CONDENSED}`,
+      84,
+    );
     icon(ctx, card, w / 2, h * 0.47, 270);
     ctx.fillStyle = "#23201b";
-    ctx.font = `600 46px ${CONDENSED}`;
-    wrap(ctx, card.text, 40, h * 0.77 + 76, w - 70, 49, 2);
+    ctx.font = `600 52px ${CONDENSED}`;
+    wrap(ctx, card.text, 40, h * 0.77 + 78, w - 70, 54, 2);
   },
   foil: {
     material: {
