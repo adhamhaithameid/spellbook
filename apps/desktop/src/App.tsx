@@ -26,7 +26,7 @@ import {
   buildCards,
   type Card,
   flatten,
-  hand,
+  hands,
   search,
   toParts,
   type Values,
@@ -145,8 +145,9 @@ function Loaded(
     [cards],
   );
   const inHand = !query.trim() && !filter;
+  const held = useMemo(() => hands(cards, library), [cards, library]);
   const found = useMemo(() => {
-    if (inHand) return hand(cards, library);
+    if (inHand) return [...held.left, ...held.right];
     const [type, value] = filter.split(":");
     return search(
       cards.filter(
@@ -158,7 +159,7 @@ function Loaded(
       ),
       query,
     );
-  }, [cards, library, favourites, query, filter, inHand]);
+  }, [cards, held, favourites, query, filter, inHand]);
   const shown = useMemo(() => found.slice(0, LIMIT), [found]);
 
   // Like Spotlight, the first card is selected until the user selects another one.
@@ -339,7 +340,11 @@ function Loaded(
         />
       )}
       {/* The page stays in place, so that its 3D cards do not load again. */}
-      <main className="cards" hidden={view !== "cards"} ref={host}>
+      <main
+        className={inHand ? "cards in-hand" : "cards"}
+        hidden={view !== "cards"}
+        ref={host}
+      >
         <div className="browse">
           <div className="bar">
             <input
@@ -383,8 +388,8 @@ function Loaded(
             <CardGrid
               ref={grid}
               stage={stage}
-              hand={inHand}
-              label={inHand ? "Hand" : "Results"}
+              hands={inHand ? held : undefined}
+              label={inHand ? "Your hands" : "Results"}
               cards={shown}
               selected={selected?.id}
               favourites={favourites}
@@ -430,17 +435,12 @@ function Loaded(
                           setFilter("");
                         }}
                       >
-                        Show my hand
+                        Show my cards
                       </button>
                     </div>
                   </>
                 )}
               </div>
-            )}
-            {inHand && found.length > 0 && (
-              <p className="note">
-                Drag a card into any app, or press Enter to copy it.
-              </p>
             )}
             {found.length > LIMIT && (
               <p>{found.length - LIMIT} more. Type to narrow the list.</p>

@@ -203,18 +203,29 @@ nav button[aria-current] {
   box-shadow: var(--shade);
 }
 
+/* Results: a list with the selected card beside it. */
 .cards {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  grid-template:
+    "bar details" auto
+    "list details" minmax(0, 1fr)
+    "stack stack" auto / minmax(0, 1fr) auto;
+}
+/* Two hands below, and the selected card is on the table between them and the search. */
+.cards.in-hand {
+  grid-template:
+    "bar" auto
+    "details" minmax(0, 1fr)
+    "list" auto
+    "stack" auto / minmax(0, 1fr);
 }
 .browse {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+  display: contents;
 }
 .bar {
+  grid-area: bar;
   display: flex;
   gap: 8px;
   padding: 2px 12px 0;
@@ -229,7 +240,7 @@ nav button[aria-current] {
   max-width: 120px;
 }
 .frame {
-  flex: 1;
+  grid-area: list;
   min-height: 0;
   overflow-y: auto;
 }
@@ -248,21 +259,37 @@ nav button[aria-current] {
   pointer-events: none;
   z-index: 2;
 }
+.in-hand .frame {
+  overflow: visible;
+}
+.hands {
+  display: flex;
+  padding: 0 10px;
+}
 .hand {
+  position: relative;
+  flex: 1;
   display: flex;
   justify-content: center;
-  padding: 70px 16px 56px;
+  padding: 30px 0 50px;
 }
-.hand:empty,
+.hand::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 12px;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.hands:empty,
 .grid:empty {
   display: none;
 }
 .hand .card {
   flex: none;
-  width: 146px;
+  width: 126px;
 }
 .hand .card + .card {
-  margin-left: -60px;
+  margin-left: -66px;
 }
 .grid {
   display: grid;
@@ -299,8 +326,8 @@ nav button[aria-current] {
   border: 3px solid var(--accent);
   border-radius: 14px;
 }
-.hand.live .card:focus-visible::after {
-  translate: 0 -10px;
+.hands.live .card:focus-visible::after {
+  translate: 0 -16px;
 }
 .live .card {
   background: none;
@@ -333,6 +360,7 @@ nav button[aria-current] {
 }
 
 .details {
+  grid-area: details;
   display: flex;
   flex-direction: column;
   width: 290px;
@@ -352,9 +380,40 @@ nav button[aria-current] {
 .scroll > * {
   flex: none;
 }
-.scroll > .grow {
-  flex: 1 0 130px;
+.grow {
   grid-template-rows: auto 1fr;
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.part > * {
+  flex: none;
+}
+.part > .grow,
+.grow-part {
+  flex: 1 0 auto;
+}
+.grow textarea {
+  min-height: 110px;
+}
+.in-hand .foot {
+  display: flex;
+  justify-content: end;
+  padding-block: 8px;
+}
+.in-hand .foot button {
+  min-width: 120px;
+}
+.in-hand .details {
+  width: auto;
+  margin: 10px 12px 0;
+}
+.in-hand .scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px;
 }
 /* The main action stays in view, however long the text is. */
 .foot {
@@ -606,7 +665,7 @@ fieldset .row small {
 }
 
 .stack {
-  grid-column: 1 / -1;
+  grid-area: stack;
   display: flex;
   align-items: center;
   gap: 8px;

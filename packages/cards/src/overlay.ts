@@ -1,8 +1,9 @@
+import { Aura } from "./aura";
 import { CardModel } from "./card";
 import type { CardData } from "./icons";
 import { dusk, shadeNeeded } from "./shade";
 import { Sound } from "./sound";
-import { castSpell, trail } from "./spells";
+import { castSpell, toText, trail } from "./spells";
 import { type CardStyle, STYLES, type StyleId, styleOf, W } from "./styles";
 import { Spring, World } from "./world";
 
@@ -20,6 +21,7 @@ export class Overlay {
   /** Runs when the last light is gone. */
   onEnd = () => {};
   private world: World;
+  private aura = new Aura();
   private sound = new Sound();
   private style: CardStyle = STYLES[0] as CardStyle;
   private spell?: Spell;
@@ -35,13 +37,13 @@ export class Overlay {
 
   constructor(canvas: HTMLCanvasElement) {
     this.world = new World(canvas, false);
+    this.world.scene.add(this.aura.glow);
     this.world.step = this.step;
   }
 
   /** For a bug report. */
   get health() {
-    const { frames, late } = this.world.drawn;
-    return `${frames} frames, ${late} from the timer, page ${document.visibilityState}`;
+    return this.world.health;
   }
 
   set onSlow(report: (message: string) => void) {
@@ -68,6 +70,7 @@ export class Overlay {
     this.sound.lift();
     this.style = styleOf(spell.style);
     this.world.light(this.style);
+    this.aura.wear(this.style);
     this.state = "drag";
     this.world.shown = true;
     this.time = 0;
@@ -115,12 +118,15 @@ export class Overlay {
       this.models.forEach((model, i) => {
         model.group.position.set(px + i * 7, py + i * 6, -i * 6);
       });
-      castSpell(this.world.fx, this.style, {
+      const spot = {
         x: px,
         y: py,
         top: this.world.height / 2,
         width: spell.width,
-      });
+      };
+      // The app has the text now, so the card becomes text at once.
+      toText(this.world.fx, this.style, spot);
+      castSpell(this.world.fx, this.style, spot, 0.04);
     }
     this.world.wake();
   }
@@ -133,11 +139,14 @@ export class Overlay {
 
   dispose() {
     this.clear();
+    this.aura.dispose();
     this.world.dispose();
   }
 
   private clear() {
     for (const model of this.models) model.dispose();
+    this.aura.sheen.removeFromParent();
+    this.aura.set(0, 0);
     this.models = [];
     this.spell = undefined;
     this.state = "idle";
@@ -195,12 +204,20 @@ export class Overlay {
           : Math.min(t / 0.7, 1) * 0.4),
     );
 
-    if (!dropped) return true;
-    for (const [i, model] of this.models.entries()) {
-      const own = t - i * 0.07;
-      model.group.visible = own < 1.2;
-      if (own > 0 && model.cast(own)) model.group.visible = false;
+    // The system draws the card above this window. The energy shows around it.
+    const card = this.models[0]?.group;
+    if (card) {
+      card.position.set(this.at.x, this.at.y, 0);
+      this.aura.follow(card, this.style.depth);
     }
+    this.aura.set(
+      dropped
+        ? Math.max(1.6 - t * 5, 0)
+        : Math.min(t / 0.25, 1) * (1 + 0.12 * Math.sin(this.rest * 9)),
+      this.rest * 1.6,
+    );
+    if (!dropped) return true;
+    for (const model of this.models) model.group.visible = t < 0.07;
     if (t < 2.5 || world.fx.busy) return true;
     this.finish();
     return false;

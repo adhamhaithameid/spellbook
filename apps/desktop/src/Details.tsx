@@ -55,134 +55,140 @@ export function Details(props: {
   return (
     <section className="details" aria-label={card.title}>
       <div className="scroll">
-        <div className="title">
-          <h2>{card.title}</h2>
-          {card.kind === "prompt" && (
-            <button
-              type="button"
-              className="quiet"
-              aria-label="Edit"
-              title="Edit"
-              onClick={() => props.onEdit(card.prompt)}
-            >
-              <Icon name="pencil" />
-            </button>
-          )}
-          <button
-            type="button"
-            className="quiet star"
-            aria-label="Favourite"
-            title={props.favourite ? "Remove from favourites" : "Favourite"}
-            aria-pressed={props.favourite}
-            onClick={() =>
-              run(() => commands.setFavourite(card.id, !props.favourite))
-            }
-          >
-            <Icon name={props.favourite ? "starFilled" : "star"} />
-          </button>
-        </div>
-        {card.kind !== "prompt" && card.text && (
-          <p className="about">{card.text}</p>
-        )}
-        {props.names.map((name) => (
-          <label key={name}>
-            {name}
-            <input
-              data-blank={name}
-              value={props.values[name] ?? ""}
-              onChange={(e) => props.onValue(name, e.target.value)}
-            />
-          </label>
-        ))}
-        <pre className="preview" data-testid="preview">
-          {preview}
-        </pre>
-        {card.kind === "skill" && (
-          <fieldset>
-            <legend>Available in</legend>
-            {props.agents
-              .filter((agent) => agent.installed)
-              .map((agent) => {
-                const at = card.skill.locations.find(
-                  (l) => l.agent === agent.id,
-                );
-                return (
-                  <label key={agent.id} className="row">
-                    <span>
-                      {agent.name}
-                      {at?.original && <small> original</small>}
-                    </span>
-                    <input
-                      type="checkbox"
-                      className="switch"
-                      checked={!!at}
-                      disabled={at?.original}
-                      onChange={() =>
-                        run(() =>
-                          commands.setSkillEnabled(card.title, agent.id, !at),
-                        )
-                      }
-                    />
-                  </label>
-                );
-              })}
-          </fieldset>
-        )}
-        {card.kind === "skill" && (
-          <details
-            onToggle={(event) => {
-              if (event.currentTarget.open && body === undefined)
-                commands
-                  .readSkill(card.title)
-                  .then(setBody, (error) => setBody(String(error)));
-            }}
-          >
-            <summary>Read the skill</summary>
-            <div className="markdown">
-              {/* Skills are third-party text: links and images must not load. */}
-              <Markdown
-                components={{
-                  a: ({ href, children }) => (
-                    <span title={href}>{children}</span>
-                  ),
-                  img: ({ alt }) => <span>{alt}</span>,
-                }}
-              >
-                {body ?? "Loading…"}
-              </Markdown>
-            </div>
-          </details>
-        )}
-        <details>
-          <summary>Manage</summary>
-          {card.kind !== "prompt" && (
-            <CategoryField
-              key={card.id}
-              value={card.category}
-              onSave={(name) => run(() => commands.setCategory(card.id, name))}
-            />
-          )}
-          <div className="actions">
-            {card.kind === "skill" && (
+        <div className="part">
+          <div className="title">
+            <h2>{card.title}</h2>
+            {card.kind === "prompt" && (
               <button
                 type="button"
-                onClick={() =>
-                  run(
-                    () => commands.updateSkill(card.title),
-                    `${card.title} is up to date.`,
-                  )
-                }
+                className="quiet"
+                aria-label="Edit"
+                title="Edit"
+                onClick={() => props.onEdit(card.prompt)}
               >
-                Update
+                <Icon name="pencil" />
               </button>
             )}
-            <ConfirmButton
-              label="Delete"
-              confirm={remove.confirm}
-              onConfirm={() => run(remove.action, remove.done)}
-            />
+            <button
+              type="button"
+              className="quiet star"
+              aria-label="Favourite"
+              title={props.favourite ? "Remove from favourites" : "Favourite"}
+              aria-pressed={props.favourite}
+              onClick={() =>
+                run(() => commands.setFavourite(card.id, !props.favourite))
+              }
+            >
+              <Icon name={props.favourite ? "starFilled" : "star"} />
+            </button>
           </div>
-        </details>
+          {card.kind !== "prompt" && card.text && (
+            <p className="about">{card.text}</p>
+          )}
+          {props.names.map((name) => (
+            <label key={name}>
+              {name}
+              <input
+                data-blank={name}
+                value={props.values[name] ?? ""}
+                onChange={(e) => props.onValue(name, e.target.value)}
+              />
+            </label>
+          ))}
+          <pre className="preview" data-testid="preview">
+            {preview}
+          </pre>
+        </div>
+        <div className="part">
+          {card.kind === "skill" && (
+            <fieldset>
+              <legend>Available in</legend>
+              {props.agents
+                .filter((agent) => agent.installed)
+                .map((agent) => {
+                  const at = card.skill.locations.find(
+                    (l) => l.agent === agent.id,
+                  );
+                  return (
+                    <label key={agent.id} className="row">
+                      <span>
+                        {agent.name}
+                        {at?.original && <small> original</small>}
+                      </span>
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        checked={!!at}
+                        disabled={at?.original}
+                        onChange={() =>
+                          run(() =>
+                            commands.setSkillEnabled(card.title, agent.id, !at),
+                          )
+                        }
+                      />
+                    </label>
+                  );
+                })}
+            </fieldset>
+          )}
+          {card.kind === "skill" && (
+            <details
+              onToggle={(event) => {
+                if (event.currentTarget.open && body === undefined)
+                  commands
+                    .readSkill(card.title)
+                    .then(setBody, (error) => setBody(String(error)));
+              }}
+            >
+              <summary>Read the skill</summary>
+              <div className="markdown">
+                {/* Skills are third-party text: links and images must not load. */}
+                <Markdown
+                  components={{
+                    a: ({ href, children }) => (
+                      <span title={href}>{children}</span>
+                    ),
+                    img: ({ alt }) => <span>{alt}</span>,
+                  }}
+                >
+                  {body ?? "Loading…"}
+                </Markdown>
+              </div>
+            </details>
+          )}
+          <details>
+            <summary>Manage</summary>
+            {card.kind !== "prompt" && (
+              <CategoryField
+                key={card.id}
+                value={card.category}
+                onSave={(name) =>
+                  run(() => commands.setCategory(card.id, name))
+                }
+              />
+            )}
+            <div className="actions">
+              {card.kind === "skill" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    run(
+                      () => commands.updateSkill(card.title),
+                      `${card.title} is up to date.`,
+                    )
+                  }
+                >
+                  Update
+                </button>
+              )}
+              <ConfirmButton
+                label="Delete"
+                confirm={remove.confirm}
+                onConfirm={() => run(remove.action, remove.done)}
+              />
+            </div>
+          </details>
+        </div>
       </div>
       <div className="foot">
         <button type="button" onClick={props.onStack}>

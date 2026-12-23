@@ -94,12 +94,31 @@ export function search(cards: Card[], query: string): Card[] {
   return scored.sort((a, b) => b.score - a.score).map((s) => s.card);
 }
 
-/** Five cards: favourites, then most used, then combos and prompts for a new user. */
-export function hand(cards: Card[], library: Library, size = 5): Card[] {
+export interface Hands {
+  /** Skills, and groups that have a skill in them. */
+  left: Card[];
+  /** Prompts, and groups of prompts only. */
+  right: Card[];
+}
+
+const hasSkill = (card: Card) =>
+  card.kind === "skill" ||
+  (card.kind === "combo" &&
+    card.combo.cards.some((id) => id.startsWith("skill:")));
+
+/** Two hands of cards: favourites, then most used, then the rest for a new user. */
+export function hands(cards: Card[], library: Library, size = 5): Hands {
   const byId = new Map(cards.map((c) => [c.id, c]));
-  const ids = new Set([...library.favourites, ...library.ranked]);
-  for (const card of cards) if (card.kind !== "skill") ids.add(card.id);
-  return [...ids].flatMap((id) => byId.get(id) ?? []).slice(0, size);
+  const ids = new Set([
+    ...library.favourites,
+    ...library.ranked,
+    ...cards.map((c) => c.id),
+  ]);
+  const all = [...ids].flatMap((id) => byId.get(id) ?? []);
+  return {
+    left: all.filter(hasSkill).slice(0, size),
+    right: all.filter((c) => !hasSkill(c)).slice(0, size),
+  };
 }
 
 /** Opens combos into their skills and prompts, in order. Missing cards are left out. */

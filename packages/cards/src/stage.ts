@@ -1,3 +1,4 @@
+import { Aura } from "./aura";
 import { CardModel } from "./card";
 import type { CardData } from "./icons";
 import { dusk, shadeNeeded } from "./shade";
@@ -12,6 +13,7 @@ export interface StageCard {
   element: HTMLElement;
   /** Place in a hand: 0 is the middle, negative is left. Leave out for a grid. */
   fan?: number;
+  hand?: "left" | "right";
   /** Another style than the stage has. */
   style?: StyleId;
 }
@@ -54,6 +56,9 @@ export class Stage {
   private calm = false;
   readonly sound = new Sound();
   private world: World;
+  private aura = new Aura();
+  private energy = new Spring();
+  private clipped = true;
   private style: CardStyle;
   private actors = new Map<string, Actor>();
   private cache = new Map<string, CardModel>();
@@ -76,6 +81,7 @@ export class Stage {
     this.world = new World(canvas);
     this.style = styleOf(style);
     this.world.light(this.style);
+    this.world.scene.add(this.aura.glow);
     this.world.step = this.step;
     // Any part of the page can scroll the cards.
     document.addEventListener("scroll", this.world.wake, {
@@ -100,8 +106,7 @@ export class Stage {
 
   /** For a bug report. */
   get health() {
-    const { frames, late } = this.world.drawn;
-    return `${frames} frames, ${late} from the timer, page ${document.visibilityState}`;
+    return this.world.health;
   }
 
   set onSlow(report: (message: string) => void) {
@@ -120,8 +125,9 @@ export class Stage {
     this.world.wake();
   }
 
-  /** Shows exactly these cards. */
+  /** Shows exactly these cards. A hand can reach out of its frame, a list cannot. */
   sync(cards: StageCard[]) {
+    this.clipped = cards.every((c) => c.fan === undefined);
     const old = this.actors;
     this.actors = new Map(
       cards.map((card) => {
@@ -237,6 +243,7 @@ export class Stage {
 
   dispose() {
     document.removeEventListener("scroll", this.world.wake, { capture: true });
+    this.aura.dispose();
     for (const actor of this.actors.values()) actor.model?.dispose();
     for (const model of this.cache.values()) model.dispose();
     this.world.dispose();
@@ -267,6 +274,10 @@ export class Stage {
     actor.model = undefined;
     actor.casting = -1;
     model.mend();
+    if (this.aura.sheen.parent === model.group) {
+      this.aura.sheen.removeFromParent();
+      this.energy.jump(0);
+    }
     model.group.removeFromParent();
     const { kind, title, text } = model.data;
     this.cache.set([model.style.id, kind, title, text].join("\n"), model);
@@ -289,8 +300,10 @@ export class Stage {
     );
     const origin = this.container.getBoundingClientRect();
     const clip = this.frame.getBoundingClientRect();
-    world.clip = clip;
-    const fan = this.hovered && this.actors.get(this.hovered)?.card.fan;
+    world.clip = this.clipped ? clip : undefined;
+    const ready = this.hovered
+      ? this.actors.get(this.hovered)?.card
+      : undefined;
     let built = 0;
     let waiting = false;
 
@@ -312,14 +325,18 @@ export class Stage {
       actor.x.goal = box.x + box.width / 2 - origin.x;
       actor.y.goal = box.y + box.height / 2 - origin.y;
       actor.z.goal = over ? HOVER : (place ?? 0) * 11;
-      actor.turn.goal = over ? 0 : (place ?? 0) * -0.055;
+      // Two hands lean to each other.
+      const lean = card.hand === "left" ? 0.07 : card.hand ? -0.07 : 0;
+      actor.turn.goal = over ? 0 : (place ?? 0) * -0.075 + lean;
       actor.size.goal = down ? 0.96 : 1;
       actor.pitch.goal = actor.yaw.goal = 0;
       if (place !== undefined) {
-        actor.y.goal += over ? -10 : place * place * 5;
+        actor.y.goal += over
+          ? -16
+          : place * place * 4.5 + place * lean * -box.width * 0.45;
         // The neighbours make room.
-        if (fan !== undefined && fan !== "" && !over)
-          actor.x.goal += Math.sign(place - fan) * 14;
+        if (ready?.fan !== undefined && ready.hand === card.hand && !over)
+          actor.x.goal += Math.sign(place - ready.fan) * 14;
       }
       if (over && this.pointer && !reduced) {
         // The card leans to the pointer, so the light moves over its surface.
@@ -376,6 +393,20 @@ export class Stage {
         }
       }
     }
+
+    // The card that is ready, or that is cast now, has energy around it.
+    const lit =
+      [...this.actors.values()].find((a) => a.casting >= 0) ??
+      (this.hovered ? this.actors.get(this.hovered) : undefined);
+    const on = lit?.model && !lit.away && lit.wait <= 0;
+    this.energy.goal = on ? (lit.casting >= 0 ? 1.5 : 1) : 0;
+    if (reduced) this.energy.jump();
+    else this.energy.step(dt, 180, 22);
+    if (on && lit.model) {
+      this.aura.wear(lit.model.style);
+      this.aura.follow(lit.model.group, lit.model.style.depth);
+    }
+    this.aura.set(Math.max(this.energy.value, 0), reduced ? 0.4 : this.time);
 
     if (!reduced && this.time > this.nextSpark) {
       const over = this.hovered ? this.actors.get(this.hovered) : undefined;

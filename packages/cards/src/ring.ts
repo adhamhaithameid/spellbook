@@ -53,7 +53,9 @@ const fragmentShader = /* glsl */ `
     float alpha = clamp((light + glow) * written + light * tip, 0.0, 1.0) * power;
     if (alpha < 0.004) discard;
     vec3 c = mix(color, vec3(1.0), clamp(light * 0.35 + tip, 0.0, 0.8));
-    gl_FragColor = vec4(c * alpha, alpha * 0.55);
+    // The page adds this to what is below. More colour than cover would go past white.
+    c *= alpha;
+    gl_FragColor = vec4(c, max(alpha * 0.55, max(c.r, max(c.g, c.b))));
   }
 `;
 

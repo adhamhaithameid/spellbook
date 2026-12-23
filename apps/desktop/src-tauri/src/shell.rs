@@ -12,7 +12,7 @@ use tauri_nspanel::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const PANEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize::new(840.0, 540.0);
+const SIZE: LogicalSize<f64> = LogicalSize::new(840.0, 600.0);
 
 tauri_panel! {
     panel!(SpellPanel {

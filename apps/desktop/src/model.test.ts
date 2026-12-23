@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Library, Skill } from "./bindings";
-import { blanks, buildCards, flatten, hand, search, toParts } from "./model";
+import { blanks, buildCards, flatten, hands, search, toParts } from "./model";
 
 const skill = (name: string, description = ""): Skill => ({
   name,
@@ -50,14 +50,20 @@ test("search is fast enough for each key press with 2000 cards", () => {
   expect(performance.now() - start).toBeLessThan(50);
 });
 
-test("hand shows favourites, then used cards, and skips deleted ones", () => {
-  expect(titles(hand(cards, library))).toEqual([
-    "tdd",
-    "review-code",
-    "Ship",
-    "Review",
-  ]);
-  expect(hand(cards, library, 2)).toHaveLength(2);
+test("skills are in the left hand and prompts in the right hand", () => {
+  const { left, right } = hands(cards, library);
+  // Favourites, then used cards, then the rest. Deleted cards are left out.
+  expect(titles(left)).toEqual(["tdd", "review-code", "Ship", "zod"]);
+  expect(titles(right)).toEqual(["Review"]);
+  expect(hands(cards, library, 2).left).toHaveLength(2);
+});
+
+test("a group of prompts only is in the right hand", () => {
+  const combos = [{ id: "7", name: "Two prompts", cards: ["prompt:1"] }];
+  const all = buildCards([], { ...library, combos });
+  const { left, right } = hands(all, { ...library, combos });
+  expect(titles(left)).toEqual([]);
+  expect(titles(right)).toEqual(["Two prompts", "Review"]);
 });
 
 test("a combo opens in order without its missing cards", () => {

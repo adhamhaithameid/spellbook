@@ -1,7 +1,14 @@
 import * as THREE from "three";
 
 /** What a particle looks like. The numbers match the shader. */
-export const LOOK = { spark: 0, ember: 1, paper: 2, glint: 3, glow: 4 };
+export const LOOK = {
+  spark: 0,
+  ember: 1,
+  paper: 2,
+  glint: 3,
+  glow: 4,
+  word: 5,
+};
 
 export interface Particle {
   x: number;
@@ -57,6 +64,7 @@ const vertexShader = /* glsl */ `
     }
     float spin = seed * 6.28 + t * (seed - 0.5) * 14.0;
     vSpin = vec3(cos(spin), sin(spin), abs(cos(t * (4.0 + seed * 7.0) + seed * 6.28)));
+    if (span.w > 4.5) vSpin = vec3(span.z);
     vec4 view = modelViewMatrix * vec4(at, 1.0);
     gl_Position = projectionMatrix * view;
     float shrink = span.w > 3.5 ? 1.0 : span.w > 1.5 && span.w < 2.5 ? 1.0 - smoothstep(0.8, 1.0, age) : 1.0 - age * age;
@@ -90,6 +98,13 @@ const fragmentShader = /* glsl */ `
       color *= 0.72 + 0.28 * vSpin.z;
       alpha = 1.0;
       add = 0.0;
+    } else if (vLook > 4.5) {
+      // A word of a text: a bar with round ends.
+      vec2 q = abs(p) * vSpin.x * 0.5;
+      float bar = length(vec2(max(q.x - (vSpin.x * 0.5 - 2.6), 0.0), q.y));
+      alpha = (1.0 - smoothstep(1.7, 2.6, bar)) * (1.0 - vAge * vAge);
+      color = mix(vec3(1.0), vTint, smoothstep(0.0, 0.5, vAge));
+      add = 0.1;
     } else if (vLook < 3.5) {
       float star = exp(-abs(p.x) * 16.0) * (1.0 - abs(p.y)) + exp(-abs(p.y) * 16.0) * (1.0 - abs(p.x));
       star += exp(-d * d * 26.0);
@@ -100,7 +115,9 @@ const fragmentShader = /* glsl */ `
       alpha = exp(-d * d * 4.0) * (1.0 - smoothstep(0.75, 1.0, d)) * pow(1.0 - vAge, 2.0) * 0.5;
     }
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(color * alpha, alpha * (1.0 - add));
+    // The page adds this to what is below. More colour than cover would go past white.
+    color *= alpha;
+    gl_FragColor = vec4(color, max(alpha * (1.0 - add), max(color.r, max(color.g, color.b))));
   }
 `;
 

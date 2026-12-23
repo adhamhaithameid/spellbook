@@ -60,13 +60,14 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     expect(await $("html").getAttribute("data-motion")).toBe(motion);
   });
 
-  test("a new user sees a hand of five cards", async () => {
-    expect(await app.browser.$$(".card").length).toBe(5);
+  test("a new user holds skills on the left and prompts on the right", async () => {
+    expect(await app.browser.$$("[aria-label=Skills] .card").length).toBe(2);
+    expect(await app.browser.$$("[aria-label=Prompts] .card").length).toBe(5);
     await audit();
   });
 
   test("the cards are in 3D and every style can be selected", async () => {
-    await $(".hand.live").waitForExist();
+    await $(".hands.live").waitForExist();
     await button("Settings").click();
     await $(".styles.live").waitForExist();
     for (const style of ["Trading cards", "Arcane", "Tarot", "Paper desk"]) {
@@ -78,7 +79,7 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     }
     await audit();
     await button("Cards").click();
-    await $(".hand.live").waitForExist();
+    await $(".hands.live").waitForExist();
   });
 
   test("a skill is copied with the keyboard", async () => {

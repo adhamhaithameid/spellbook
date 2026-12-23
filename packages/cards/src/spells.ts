@@ -122,7 +122,13 @@ export interface Spot {
 }
 
 /** The full spell of a style: what the card gives off, then the fireworks. */
-export function castSpell(fx: Particles, style: CardStyle, at: Spot) {
+export function castSpell(
+  fx: Particles,
+  style: CardStyle,
+  at: Spot,
+  /** Seconds until the light starts. */
+  start = style.impact,
+) {
   const s = at.width / 132;
   const colors = style.sparks.map(raw) as [
     THREE.Color,
@@ -130,7 +136,6 @@ export function castSpell(fx: Particles, style: CardStyle, at: Spot) {
     ...THREE.Color[],
   ];
   const color = (i: number) => colors[i % colors.length] as THREE.Color;
-  const start = style.impact;
 
   // The flash at the card.
   fx.emit({
@@ -233,6 +238,34 @@ export function castSpell(fx: Particles, style: CardStyle, at: Spot) {
       colors: [color(i), color(i + 1)],
       willow: willow || i === 2,
     });
+  }
+}
+
+/** The card turns into a block of text that settles at the pointer. */
+export function toText(fx: Particles, style: CardStyle, at: Spot) {
+  const s = at.width / 132;
+  const rows = 9;
+  for (let row = 0; row < rows; row++) {
+    const y = (1 - (2 * row) / (rows - 1)) * 76 * s;
+    const end = (row === rows - 1 ? 0.1 : 1) * 60 * s;
+    let x = -60 * s;
+    while (x < end) {
+      const size = Math.min(random(12, 38) * s, 62 * s - x);
+      const from = { x: at.x + x + size / 2, y: at.y + y };
+      fx.emit({
+        ...from,
+        // The rows close up from the size of a card to the size of a paragraph.
+        vx: -x * 0.5,
+        vy: -y * 2.2,
+        color: raw(style.sparks[row % 2 ? 1 : 0]),
+        size,
+        life: random(0.75, 1),
+        delay: row * 0.012,
+        look: LOOK.word,
+        drag: 4.5,
+      });
+      x += size + 5 * s;
+    }
   }
 }
 

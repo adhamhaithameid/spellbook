@@ -125,6 +125,29 @@ export class World {
     box.updateProjectionMatrix();
   }
 
+  /** For a bug report: what the canvas really shows, not only what was asked of it. */
+  get health() {
+    const { frames, late } = this.drawn;
+    const { width, height } = this.canvas;
+    const lost = this.renderer.getContext().isContextLost();
+    return `${frames} frames, ${late} from the timer, ${width} by ${height}, ${this.lit} lit points, page ${document.visibilityState}${lost ? ", CONTEXT LOST" : ""}`;
+  }
+
+  /** Counts points with colour in a sample of the last picture. */
+  private lit = 0;
+  private probe() {
+    const gl = this.renderer.getContext();
+    const { width, height } = this.canvas;
+    const row = new Uint8Array(width * 4);
+    let lit = 0;
+    for (let i = 1; i < 16; i++) {
+      const y = Math.floor((height * i) / 16);
+      gl.readPixels(0, y, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+      for (let x = 3; x < row.length; x += 4) if ((row[x] ?? 0) > 8) lit++;
+    }
+    this.lit = Math.max(this.lit, lit);
+  }
+
   private get visible() {
     return this.shown ?? !document.hidden;
   }
@@ -205,6 +228,8 @@ export class World {
     renderer.setScissorTest(false);
     this.fx.update(renderer.domElement.height);
     renderer.render(this.front, this.camera);
+    // Reading is slow, so do it a few times only.
+    if ([20, 40, 60].includes(this.drawn.frames)) this.probe();
   }
 
   /** Draws only `show` in a canvas of another size and returns it as a PNG. */
