@@ -1,5 +1,6 @@
 mod compose;
 mod drag;
+mod effects;
 mod shell;
 mod skills;
 mod skills_sh;
@@ -174,30 +175,53 @@ fn drag_cast(
     let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ns_window.cast() };
     let view = ns_window.contentView().ok_or("the window is empty")?;
     let handle = window.app_handle().clone();
+    // The overlay follows the card and never takes the drop.
+    effects::show(&handle, drag::pointer());
+    effects::log(&handle, "at the start");
+    let mover = handle.clone();
     let started = drag::start(
         &view,
         parts,
         options,
         png,
         (size.0.into(), size.1.into()),
-        Box::new(move |target| {
-            if let Some(target) = &target {
-                let recorded = handle
-                    .state::<App>()
-                    .store()
-                    .record_cast(&cards, target, "drag");
-                if let Err(error) = recorded {
-                    eprintln!("could not record the cast: {error}");
+        drag::Events {
+            moved: Box::new(move |point| effects::send(&mover, "spell-move", point)),
+            ended: Box::new(move |target, point| {
+                if let Some(target) = &target {
+                    let recorded = handle
+                        .state::<App>()
+                        .store()
+                        .record_cast(&cards, target, "drag");
+                    if let Err(error) = recorded {
+                        eprintln!("could not record the cast: {error}");
+                    }
+                    shell::hide(&handle);
+                    effects::send(&handle, "spell-drop", point);
+                } else {
+                    effects::send(&handle, "spell-cancel", point);
                 }
-                shell::hide(&handle);
-            }
-            let _ = handle.emit("drag-ended", target.is_some());
-        }),
+                let _ = handle.emit("drag-ended", target.is_some());
+            }),
+        },
     );
     if let Err(error) = &started {
         eprintln!("could not start the drag: {error}");
+        effects::hide(window.app_handle());
     }
     started
+}
+
+/// Messages from the pages, for a bug report. They hold no card text.
+#[tauri::command]
+fn report(window: WebviewWindow, message: String) {
+    eprintln!("{}: {message}", window.label());
+}
+
+/// The overlay calls this when its last light is gone.
+#[tauri::command]
+fn hide_overlay(handle: AppHandle) {
+    effects::hide(&handle);
 }
 
 #[tauri::command]
@@ -229,6 +253,8 @@ fn commands() -> Builder<tauri::Wry> {
         copy_cast,
         drag_cast,
         hide,
+        hide_overlay,
+        report,
     ])
 }
 
@@ -264,6 +290,7 @@ pub fn run() {
             });
             drag::warm_up();
             shell::setup(app, &hotkey)?;
+            effects::setup(app)?;
             Ok(())
         })
         .run(tauri::generate_context!())

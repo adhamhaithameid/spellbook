@@ -60,9 +60,26 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     expect(await $("html").getAttribute("data-motion")).toBe(motion);
   });
 
-  test("a new user sees a hand of five cards", async () => {
-    expect(await app.browser.$$(".card").length).toBe(5);
+  test("a new user holds skills on the left and prompts on the right", async () => {
+    expect(await app.browser.$$("[aria-label=Skills] .card").length).toBe(2);
+    expect(await app.browser.$$("[aria-label=Prompts] .card").length).toBe(5);
     await audit();
+  });
+
+  test("the cards are in 3D and every style can be selected", async () => {
+    await $(".hands.live").waitForExist();
+    await button("Settings").click();
+    await $(".styles.live").waitForExist();
+    for (const style of ["Trading cards", "Arcane", "Tarot", "Paper desk"]) {
+      await $(`//label[contains(., "${style}")]/span/input`).click();
+      await status("Saved.");
+      expect(
+        await $(`//label[contains(., "${style}")]/span/input`).isSelected(),
+      ).toBe(true);
+    }
+    await audit();
+    await button("Cards").click();
+    await $(".hands.live").waitForExist();
   });
 
   test("a skill is copied with the keyboard", async () => {
@@ -90,13 +107,17 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await audit();
     await button("Save").click();
     await status("Saved.");
-    await button("Edit").click();
+    await field("Edit").click();
     await $("form textarea").setValue("Second text");
     await button("Save").click();
     await status("Saved.");
     await app.stop();
     app = await start(home);
     expect(await $("html").getAttribute("data-motion")).toBe(motion);
+    expect(await $("[value=desk]").isExisting()).toBe(false);
+    await button("Settings").click();
+    expect(await $("[value=desk]").isSelected()).toBe(true);
+    await button("Cards").click();
     await find("mine");
     await card("Mine").click();
     await app.browser.waitUntil(
@@ -114,8 +135,9 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
     await button("Add to stack").click();
     await field("Move beta up").click();
     await audit();
+    await button("Save as combo").click();
     await field("Combo name").setValue("Pair");
-    await button("Save combo").click();
+    await $(".stack button[type=submit]").click();
     await status("Saved.");
     await find("pair");
     await app.browser.keys("Enter");
@@ -149,6 +171,7 @@ describe.each(["full", "reduced"] as const)("motion: %s", (motion) => {
   test("delete asks first", async () => {
     await find("mine");
     await card("Mine").click();
+    await $("summary=Manage").click();
     await button("Delete").click();
     await button("Delete forever?").click();
     await status("Deleted.");

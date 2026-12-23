@@ -4,6 +4,7 @@ use tauri::{
     menu::{Menu, MenuItem},
     plugin::TauriPlugin,
     tray::TrayIconBuilder,
+    window::{Effect, EffectState, EffectsBuilder},
 };
 use tauri_nspanel::{
     CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
@@ -11,7 +12,7 @@ use tauri_nspanel::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const PANEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize::new(720.0, 460.0);
+const SIZE: LogicalSize<f64> = LogicalSize::new(840.0, 600.0);
 
 tauri_panel! {
     panel!(SpellPanel {
@@ -53,8 +54,16 @@ pub fn setup(app: &mut App, hotkey: &str) -> Result<(), Box<dyn std::error::Erro
         .corner_radius(14.0)
         .with_window(|w| {
             w.decorations(false)
+                .transparent(true)
                 .visible(false)
                 .disable_drag_drop_handler()
+                .effects(
+                    EffectsBuilder::new()
+                        .effect(Effect::Popover)
+                        .state(EffectState::Active)
+                        .radius(14.0)
+                        .build(),
+                )
         })
         .build()?;
     if cfg!(feature = "e2e") {
@@ -108,12 +117,14 @@ pub fn show(handle: &AppHandle) {
 pub fn hide(handle: &AppHandle) {
     if let Ok(panel) = handle.get_webview_panel(PANEL) {
         panel.hide();
+        // The page stops its animation.
+        let _ = handle.emit_to(PANEL, "hidden", ());
     }
 }
 
 fn toggle(handle: &AppHandle) {
     match handle.get_webview_panel(PANEL) {
-        Ok(panel) if panel.is_visible() => panel.hide(),
+        Ok(panel) if panel.is_visible() => hide(handle),
         _ => show(handle),
     }
 }

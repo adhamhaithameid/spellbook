@@ -14,24 +14,30 @@ use objc2_app_kit::{
     NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboard,
     NSPasteboardNameDrag, NSPasteboardTypeString, NSRunningApplication, NSView,
 };
-use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption};
+use objc2_core_graphics::{CGEvent, CGWindowListCopyWindowInfo, CGWindowListOption};
 use objc2_foundation::{
     NSArray, NSData, NSDictionary, NSNumber, NSPoint, NSProcessInfo, NSRect, NSSize, NSString,
 };
 
 use crate::compose::{Options, Part, Target, compose};
 
-/// Called once when the drag ends: the target's bundle id, or `None` if nothing accepted it.
-type OnEnd = Box<dyn Fn(Option<String>)>;
+/// The pointer in points, from the top left of the main display.
+type Point = (f64, f64);
+
+pub struct Events {
+    pub moved: Box<dyn Fn(Point)>,
+    /// Runs once: the target's bundle id, or `None` if nothing accepted the card.
+    pub ended: Box<dyn Fn(Option<String>, Point)>,
+}
 
 struct Ivars {
     parts: Vec<Part>,
     options: Options,
     target: RefCell<Option<String>>,
     text: RefCell<String>,
+    events: Events,
     /// When the drag began, until the first move.
     began: Cell<Option<Instant>>,
-    on_end: OnEnd,
 }
 
 define_class!(
@@ -58,10 +64,11 @@ define_class!(
         #[unsafe(method(draggingSession:movedToPoint:))]
         fn moved(&self, session: &NSDraggingSession, _: NSPoint) {
             let ivars = self.ivars();
+            let point = pointer();
+            let target = app_at(point);
             if let Some(began) = ivars.began.take() {
                 eprintln!("the drag moved after {} ms", began.elapsed().as_millis());
             }
-            let target = app_under_pointer();
             let text = compose(
                 &ivars.parts,
                 Target::from_bundle_id(target.as_deref()),
@@ -72,6 +79,7 @@ define_class!(
                 write(&session.draggingPasteboard(), &text);
                 ivars.text.replace(text);
             }
+            (ivars.events.moved)(point);
         }
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
@@ -81,7 +89,10 @@ define_class!(
                 eprintln!("no app took the card: {:?}", ivars.target.borrow());
             }
             let target = ivars.target.borrow().clone().unwrap_or_default();
-            (ivars.on_end)((operation != NSDragOperation::None).then_some(target));
+            (ivars.events.ended)(
+                (operation != NSDragOperation::None).then_some(target),
+                pointer(),
+            );
         }
     }
 );
@@ -96,10 +107,13 @@ pub fn copy(text: &str) {
     write(&NSPasteboard::generalPasteboard(), text);
 }
 
-/// Bundle id of the front window's app below the pointer. Needs no permission.
-fn app_under_pointer() -> Option<String> {
-    let point =
-        objc2_core_graphics::CGEvent::location(objc2_core_graphics::CGEvent::new(None).as_deref());
+pub fn pointer() -> Point {
+    let point = CGEvent::location(CGEvent::new(None).as_deref());
+    (point.x, point.y)
+}
+
+/// Bundle id of the front window's app at a point. Needs no permission.
+fn app_at(point: Point) -> Option<String> {
     let list = CGWindowListCopyWindowInfo(
         CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
         0,
@@ -121,7 +135,7 @@ fn app_under_pointer() -> Option<String> {
             unsafe { &*Retained::as_ptr(&bounds).cast() };
         let (x, y) = (number(bounds, "X")?, number(bounds, "Y")?);
         let (w, h) = (number(bounds, "Width")?, number(bounds, "Height")?);
-        let inside = (x..x + w).contains(&point.x) && (y..y + h).contains(&point.y);
+        let inside = (x..x + w).contains(&point.0) && (y..y + h).contains(&point.1);
         let visible = number(&window, "kCGWindowAlpha")? > 0.0
             && (0.0..20.0).contains(&number(&window, "kCGWindowLayer")?);
         (inside && visible).then(|| number(&window, "kCGWindowOwnerPID"))?
@@ -133,7 +147,7 @@ fn app_under_pointer() -> Option<String> {
 
 /// The first use of these system services is slow. Do it before the first drag.
 pub fn warm_up() {
-    app_under_pointer();
+    app_at(pointer());
     NSPasteboard::pasteboardWithName(unsafe { NSPasteboardNameDrag }).changeCount();
 }
 
@@ -144,7 +158,7 @@ pub fn start(
     options: Options,
     png: Vec<u8>,
     size: (f64, f64),
-    on_end: OnEnd,
+    events: Events,
 ) -> Result<(), String> {
     let began = Instant::now();
     let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
@@ -192,8 +206,8 @@ pub fn start(
         // Empty, so that the first move writes the text. Apps ignore a drag that has only
         // the text of the dragging item: CI showed that a text view never sees it.
         text: RefCell::default(),
+        events,
         began: Cell::new(Some(began)),
-        on_end,
     });
     let source: Retained<Source> = unsafe { msg_send![super(source), init] };
     content.beginDraggingSessionWithItems_event_source(

@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import type { Agent, Part, Prompt } from "./bindings";
 import { commands } from "./bindings";
 import { ConfirmButton } from "./ConfirmButton";
+import { Icon } from "./Icon";
 import type { Card, Values } from "./model";
 
 export function Details(props: {
@@ -35,148 +36,168 @@ export function Details(props: {
     };
   }, [parts]);
 
+  const remove =
+    card.kind === "skill"
+      ? {
+          confirm: "Move to Trash?",
+          done: `${card.title} is in the Trash.`,
+          action: () => commands.deleteSkill(card.title),
+        }
+      : {
+          confirm: "Delete forever?",
+          done: "Deleted.",
+          action: () =>
+            card.kind === "prompt"
+              ? commands.deletePrompt(card.prompt.id)
+              : commands.deleteCombo(card.combo.id),
+        };
+
   return (
     <section className="details" aria-label={card.title}>
-      <h2>{card.title}</h2>
-      {card.kind !== "prompt" && <p>{card.text}</p>}
-      {props.names.map((name) => (
-        <label key={name}>
-          {name}
-          <input
-            data-blank={name}
-            value={props.values[name] ?? ""}
-            onChange={(e) => props.onValue(name, e.target.value)}
-          />
-        </label>
-      ))}
-      <pre className="preview" data-testid="preview">
-        {preview}
-      </pre>
-      <div className="actions">
-        <button type="button" onClick={props.onCopy}>
-          Copy
-        </button>
+      <div className="scroll">
+        <div className="part">
+          <div className="title">
+            <h2>{card.title}</h2>
+            {card.kind === "prompt" && (
+              <button
+                type="button"
+                className="quiet"
+                aria-label="Edit"
+                title="Edit"
+                onClick={() => props.onEdit(card.prompt)}
+              >
+                <Icon name="pencil" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="quiet star"
+              aria-label="Favourite"
+              title={props.favourite ? "Remove from favourites" : "Favourite"}
+              aria-pressed={props.favourite}
+              onClick={() =>
+                run(() => commands.setFavourite(card.id, !props.favourite))
+              }
+            >
+              <Icon name={props.favourite ? "starFilled" : "star"} />
+            </button>
+          </div>
+          {card.kind !== "prompt" && card.text && (
+            <p className="about">{card.text}</p>
+          )}
+          {props.names.map((name) => (
+            <label key={name}>
+              {name}
+              <input
+                data-blank={name}
+                value={props.values[name] ?? ""}
+                onChange={(e) => props.onValue(name, e.target.value)}
+              />
+            </label>
+          ))}
+          <pre className="preview" data-testid="preview">
+            {preview}
+          </pre>
+        </div>
+        <div className="part">
+          {card.kind === "skill" && (
+            <fieldset>
+              <legend>Available in</legend>
+              {props.agents
+                .filter((agent) => agent.installed)
+                .map((agent) => {
+                  const at = card.skill.locations.find(
+                    (l) => l.agent === agent.id,
+                  );
+                  return (
+                    <label key={agent.id} className="row">
+                      <span>
+                        {agent.name}
+                        {at?.original && <small> original</small>}
+                      </span>
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        checked={!!at}
+                        disabled={at?.original}
+                        onChange={() =>
+                          run(() =>
+                            commands.setSkillEnabled(card.title, agent.id, !at),
+                          )
+                        }
+                      />
+                    </label>
+                  );
+                })}
+            </fieldset>
+          )}
+          {card.kind === "skill" && (
+            <details
+              onToggle={(event) => {
+                if (event.currentTarget.open && body === undefined)
+                  commands
+                    .readSkill(card.title)
+                    .then(setBody, (error) => setBody(String(error)));
+              }}
+            >
+              <summary>Read the skill</summary>
+              <div className="markdown">
+                {/* Skills are third-party text: links and images must not load. */}
+                <Markdown
+                  components={{
+                    a: ({ href, children }) => (
+                      <span title={href}>{children}</span>
+                    ),
+                    img: ({ alt }) => <span>{alt}</span>,
+                  }}
+                >
+                  {body ?? "Loading…"}
+                </Markdown>
+              </div>
+            </details>
+          )}
+          <details>
+            <summary>Manage</summary>
+            {card.kind !== "prompt" && (
+              <CategoryField
+                key={card.id}
+                value={card.category}
+                onSave={(name) =>
+                  run(() => commands.setCategory(card.id, name))
+                }
+              />
+            )}
+            <div className="actions">
+              {card.kind === "skill" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    run(
+                      () => commands.updateSkill(card.title),
+                      `${card.title} is up to date.`,
+                    )
+                  }
+                >
+                  Update
+                </button>
+              )}
+              <ConfirmButton
+                label="Delete"
+                confirm={remove.confirm}
+                onConfirm={() => run(remove.action, remove.done)}
+              />
+            </div>
+          </details>
+        </div>
+      </div>
+      <div className="foot">
         <button type="button" onClick={props.onStack}>
           Add to stack
         </button>
-        <button
-          type="button"
-          aria-pressed={props.favourite}
-          onClick={() =>
-            run(() => commands.setFavourite(card.id, !props.favourite))
-          }
-        >
-          Favourite
+        <button type="button" className="primary" onClick={props.onCopy}>
+          Copy
         </button>
-        {card.kind === "prompt" && (
-          <>
-            <button type="button" onClick={() => props.onEdit(card.prompt)}>
-              Edit
-            </button>
-            <ConfirmButton
-              label="Delete"
-              confirm="Delete forever?"
-              onConfirm={() =>
-                run(() => commands.deletePrompt(card.prompt.id), "Deleted.")
-              }
-            />
-          </>
-        )}
-        {card.kind === "combo" && (
-          <ConfirmButton
-            label="Delete"
-            confirm="Delete forever?"
-            onConfirm={() =>
-              run(() => commands.deleteCombo(card.combo.id), "Deleted.")
-            }
-          />
-        )}
-        {card.kind === "skill" && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                run(
-                  () => commands.updateSkill(card.title),
-                  `${card.title} is up to date.`,
-                )
-              }
-            >
-              Update
-            </button>
-            <ConfirmButton
-              label="Delete"
-              confirm="Move to Trash?"
-              onConfirm={() =>
-                run(
-                  () => commands.deleteSkill(card.title),
-                  `${card.title} is in the Trash.`,
-                )
-              }
-            />
-          </>
-        )}
       </div>
-      {card.kind !== "prompt" && (
-        <CategoryField
-          key={card.id}
-          value={card.category}
-          onSave={(name) => run(() => commands.setCategory(card.id, name))}
-        />
-      )}
-      {card.kind === "skill" && (
-        <>
-          <fieldset>
-            <legend>Available in</legend>
-            {props.agents
-              .filter((agent) => agent.installed)
-              .map((agent) => {
-                const at = card.skill.locations.find(
-                  (l) => l.agent === agent.id,
-                );
-                return (
-                  <label key={agent.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={!!at}
-                      disabled={at?.original}
-                      onChange={() =>
-                        run(() =>
-                          commands.setSkillEnabled(card.title, agent.id, !at),
-                        )
-                      }
-                    />
-                    {agent.name}
-                    {at?.original && " (original)"}
-                  </label>
-                );
-              })}
-          </fieldset>
-          <details
-            onToggle={(event) => {
-              if (event.currentTarget.open && body === undefined)
-                commands
-                  .readSkill(card.title)
-                  .then(setBody, (error) => setBody(String(error)));
-            }}
-          >
-            <summary>Read the skill</summary>
-            <div className="markdown">
-              {/* Skills are third-party text: links and images must not load. */}
-              <Markdown
-                components={{
-                  a: ({ href, children }) => (
-                    <span title={href}>{children}</span>
-                  ),
-                  img: ({ alt }) => <span>{alt}</span>,
-                }}
-              >
-                {body ?? "Loading…"}
-              </Markdown>
-            </div>
-          </details>
-        </>
-      )}
     </section>
   );
 }

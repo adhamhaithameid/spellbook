@@ -10,7 +10,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    runs-on: macos-latest
+    # The virtual display of newer images does not show WebGL, not even one plain square.
+    # On macos-15 it does, so the screenshots can prove the 3D cards and spells.
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -38,7 +40,7 @@ jobs:
         env:
           DRAG_OUTPUT: ${{ runner.temp }}/drag
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: success() || failure()
         with:
           name: drag-screenshots
           path: ${{ runner.temp }}/drag

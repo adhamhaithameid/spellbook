@@ -1,0 +1,125 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#e7e8ea, #1d1e21);
+  --raised: light-dark(#f8f8f9, #2a2b2f);
+  --text: light-dark(#1d1e21, #f1f1f2);
+  --quiet: light-dark(#54565d, #b3b5bc);
+  --focus: light-dark(#0062cc, #4da3ff);
+  font:
+    15px / 1.5 -apple-system,
+    system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--text);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+#styles {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+#styles label {
+  padding: 3px 12px;
+  border-radius: 7px;
+}
+#styles label:has(:checked) {
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+#styles input {
+  position: absolute;
+  opacity: 0;
+}
+#styles label:has(:focus-visible),
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.switch {
+  margin-left: auto;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat {
+  flex: 1;
+  width: min(680px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--raised);
+}
+.chat.over {
+  outline: 3px solid var(--focus);
+}
+.chat p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.frame {
+  height: 290px;
+}
+.hand {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 34px 0 0;
+  list-style: none;
+}
+.hand li + li {
+  margin-left: -28px;
+}
+.hand button {
+  display: block;
+  width: 150px;
+  height: 210px;
+  border: 0;
+  background: none;
+  color: transparent;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 12px;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 220px;
+  height: 280px;
+  pointer-events: none;
+}
+#overlay {
+  z-index: 2;
+}

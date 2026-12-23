@@ -31,6 +31,10 @@ export const commands = {
 	/** Starts the native drag. A sync command runs on the main thread, which AppKit requires. */
 	dragCast: (parts: Part[], cards: string[], png: string, size: [number, number], options?: InvokeOptions) => __TAURI_INVOKE<null>("drag_cast", { parts, cards, png, size }, options),
 	hide: (options?: InvokeOptions) => __TAURI_INVOKE<void>("hide", undefined, options),
+	/** The overlay calls this when its last light is gone. */
+	hideOverlay: (options?: InvokeOptions) => __TAURI_INVOKE<void>("hide_overlay", undefined, options),
+	/** Messages from the pages, for a bug report. They hold no card text. */
+	report: (message: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("report", { message }, options),
 };
 
 /** Built-in Tauri events */
@@ -75,6 +79,9 @@ export type Agent = {
 	name: string,
 	installed: boolean,
 };
+
+/**  How the cards look and what they do when they are cast. */
+export type CardStyle = "ticket" | "trading" | "arcane" | "tarot" | "desk";
 
 /**  Cards are ids such as `skill:tdd` and `prompt:<uuid>`, top card first. */
 export type Combo = {
@@ -123,6 +130,8 @@ export type Settings = {
 	skill_format: SkillFormat,
 	terminal_line_breaks: boolean,
 	motion: Motion,
+	card_style: CardStyle,
+	sound: boolean,
 	hotkey: string,
 };
 

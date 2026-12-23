@@ -1,40 +1,72 @@
-/* Functional styles only. The visual design follows after the functional review. */
+/* Follows macOS: system font, system materials, one accent colour. The cards carry the magic. */
 :root {
   color-scheme: light dark;
-  --surface: light-dark(#f7f7f8, #1b1c1f);
-  --raised: light-dark(#fff, #27282c);
-  --line: light-dark(#d4d5d9, #45474d);
-  --text: light-dark(#1b1c1f, #f2f2f3);
-  --quiet: light-dark(#5a5d66, #b0b3bb);
-  --focus: light-dark(#1d4ed8, #8fb4ff);
-  font: 13px / 1.45 system-ui;
+  --text: light-dark(#1d1d1f, #f5f5f7);
+  --quiet: light-dark(#4a4a4f, #d2d2d7);
+  --fill: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+  --field: light-dark(rgb(255 255 255 / 0.75), rgb(0 0 0 / 0.28));
+  --raised: light-dark(#fdfdfd, #68686d);
+  --line: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14));
+  --solid: light-dark(#ececee, #2a2a2d);
+  --accent: light-dark(#0062cc, #4da3ff);
+  --on-accent: light-dark(#fff, #0b1e33);
+  --track: light-dark(#85858c, #7c7c84);
+  --star: light-dark(#8a5a00, #ffcf5c);
+  --shade: 0 1px 2px rgb(0 0 0 / 0.16);
+  font:
+    13px / 1.4 -apple-system,
+    system-ui,
+    sans-serif;
   color: var(--text);
 }
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid color-mix(in srgb, var(--accent) 75%, transparent);
   outline-offset: 1px;
 }
+
+/* The window shows a macOS material below the page. Text must stay readable on any desktop. */
 .app {
+  position: relative;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--solid) 88%, transparent);
 }
+@media (prefers-reduced-transparency: reduce) {
+  .app {
+    background: var(--solid);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --quiet: var(--text);
+    --line: var(--text);
+  }
+  .app {
+    background: var(--solid);
+  }
+}
+
 header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
 }
 header p {
   flex: 1;
@@ -44,126 +76,418 @@ header p {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-nav {
-  display: flex;
-  gap: 4px;
-}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
   color: inherit;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 10px;
+  min-height: 26px;
+}
+button,
+select {
+  background: var(--fill);
+}
+input,
+textarea {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+input::placeholder {
+  color: var(--quiet);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  box-shadow: none;
+}
+.switch[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--track);
+  box-shadow: none;
+}
+.switch[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #fbfbfc;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.switch[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.switch[type="checkbox"]:checked::before {
+  translate: 14px;
+}
+.switch[type="checkbox"]:disabled {
+  opacity: 0.55;
+}
+[data-motion="full"] .switch[type="checkbox"] {
+  transition: background-color 150ms ease-out;
+}
+[data-motion="full"] .switch[type="checkbox"]::before {
+  transition: translate 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+button:not(:disabled):active {
+  filter: brightness(0.88);
 }
 button:disabled {
   opacity: 0.45;
 }
-button[aria-current],
-button[aria-pressed="true"] {
-  border-color: var(--focus);
+[data-motion="full"] button {
+  transition: scale 120ms ease-out;
+}
+[data-motion="full"] button:not(:disabled):active {
+  scale: 0.97;
+}
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.quiet {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  padding: 0;
+  background: none;
+  color: var(--quiet);
+}
+.quiet:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+.star[aria-pressed="true"] {
+  color: var(--star);
+}
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  fill: currentColor;
+  vertical-align: -0.2em;
 }
 .danger {
   background: #b42318;
   color: #fff;
 }
+
+/* Segmented control */
+nav {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--fill);
+}
+nav button {
+  background: none;
+  border-radius: 6px;
+  min-height: 24px;
+  padding: 2px 12px;
+}
+nav button[aria-current] {
+  background: var(--raised);
+  box-shadow: var(--shade);
+}
+
+/* Results: a list with the selected card beside it. */
 .cards {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  grid-template:
+    "bar details" auto
+    "list details" minmax(0, 1fr)
+    "stack stack" auto / minmax(0, 1fr) auto;
 }
-.browse,
-.page,
-.details {
-  overflow-y: auto;
-  padding: 12px;
+/* Two hands below, and the selected card is on the table between them and the search. */
+.cards.in-hand {
+  grid-template:
+    "bar" auto
+    "details" minmax(0, 1fr)
+    "list" auto
+    "stack" auto / minmax(0, 1fr);
 }
-.page {
-  flex: 1;
+.browse {
+  display: contents;
 }
 .bar {
+  grid-area: bar;
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 2px 12px 0;
 }
 .bar input {
   flex: 1;
   min-width: 0;
+  min-height: 32px;
+  font-size: 15px;
 }
 .bar select {
   max-width: 120px;
 }
+.frame {
+  grid-area: list;
+  min-height: 0;
+  overflow-y: auto;
+}
+.frame > p {
+  margin: 0 16px 16px;
+  color: var(--quiet);
+  text-align: center;
+}
+
+/* The canvas is above the page and lets every click through. */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.in-hand .frame {
+  overflow: visible;
+}
+.hands {
+  display: flex;
+  padding: 0 10px;
+}
+.hand {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 30px 0 50px;
+}
+.hand::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 12px;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.hands:empty,
+.grid:empty {
+  display: none;
+}
+.hand .card {
+  flex: none;
+  width: 126px;
+}
+.hand .card + .card {
+  margin-left: -66px;
+}
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 18px;
+  padding: 22px 18px;
 }
 .card {
-  height: 152px;
+  position: relative;
+  aspect-ratio: 1.5 / 2.1;
+  /* Long text must not make the card taller. */
+  min-height: 0;
+  contain: size;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  overflow: hidden;
-  border: 1px solid var(--line);
+  border-radius: 9px;
   border-top: 4px solid var(--kind);
-  border-radius: 8px;
-  background: var(--raised);
+  background: var(--solid);
+  box-shadow: var(--shade);
   cursor: grab;
 }
-.card[aria-selected="true"] {
-  border-color: var(--focus);
+/* A raised card must not cover the click area of the next card. */
+.live .card:focus-visible {
+  outline: none;
+}
+/* The ring is above the canvas, around the raised 3D card. */
+.live .card:focus-visible::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: -5% -6%;
+  border: 3px solid var(--accent);
+  border-radius: 14px;
+}
+.hands.live .card:focus-visible::after {
+  translate: 0 -16px;
+}
+.live .card {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.live .card > * {
+  opacity: 0;
+}
+.card .text {
+  min-height: 0;
+  overflow: hidden;
 }
 .card strong {
   overflow-wrap: anywhere;
 }
 .skill {
-  --kind: #1d4ed8;
+  --kind: #1f4e5f;
 }
 .prompt {
-  --kind: #b45309;
+  --kind: #b3472e;
 }
 .combo {
-  --kind: #7e22ce;
+  --kind: #38543a;
 }
 .kind,
 .card .text {
   color: var(--quiet);
-  font-size: 11px;
+  font-size: 12px;
 }
+
 .details {
-  width: 264px;
-  border-left: 1px solid var(--line);
-}
-.details h2 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-label,
-.field {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.page label,
-.field {
-  max-width: 340px;
-}
-label.check {
+  grid-area: details;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  width: 290px;
+  margin: 2px 12px 12px 0;
+  border-radius: 10px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 14px;
+}
+.scroll > * {
+  flex: none;
+}
+.grow {
+  grid-template-rows: auto 1fr;
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.part > * {
+  flex: none;
+}
+.part > .grow,
+.grow-part {
+  flex: 1 0 auto;
+}
+.grow textarea {
+  min-height: 110px;
+}
+.in-hand .foot {
+  display: flex;
+  justify-content: end;
+  padding-block: 8px;
+}
+.in-hand .foot button {
+  min-width: 120px;
+}
+.in-hand .details {
+  width: auto;
+  margin: 10px 12px 0;
+}
+.in-hand .scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px;
+}
+/* The main action stays in view, however long the text is. */
+.foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.foot button {
+  min-height: 30px;
+}
+.title {
+  display: flex;
+  align-items: start;
+  gap: 2px;
   margin-bottom: 4px;
 }
+.title h2 {
+  flex: 1;
+  min-width: 0;
+}
+.details h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  padding-top: 2px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.details form h2,
+form.details h2 {
+  margin-bottom: 8px;
+}
+.about {
+  margin: 0 0 12px;
+  color: var(--quiet);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+small {
+  font-size: 12px;
+  color: var(--quiet);
+}
+#blank-help,
+.note {
+  color: var(--quiet);
+  font-size: 12px;
+}
+#blank-help {
+  margin: -6px 0 12px;
+}
+textarea {
+  resize: none;
+  user-select: text;
+  line-height: 1.5;
+}
 fieldset {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  margin: 0 0 10px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+legend {
+  padding: 0 0 4px;
+  font-weight: 600;
 }
 .preview,
 .markdown {
@@ -173,45 +497,190 @@ fieldset {
 }
 .preview {
   white-space: pre-wrap;
-  max-height: 120px;
-  overflow-y: auto;
-  margin: 0 0 10px;
-  padding: 8px;
+  margin: 0 0 14px;
+  padding: 9px 11px;
   font:
     12px / 1.5 ui-monospace,
     monospace;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
+  background: var(--field);
+  border-radius: 8px;
+}
+.markdown h1,
+.markdown h2 {
+  font-size: 14px;
 }
 .markdown pre {
   white-space: pre-wrap;
+}
+summary {
+  padding: 5px 0;
+  font-weight: 600;
+  border-radius: 5px;
+}
+details[open] > summary {
+  margin-bottom: 4px;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
 }
+
+/* One line of a list: the name first, its control at the end. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 28px;
+  margin: 0;
+}
+.row small {
+  display: block;
+}
+fieldset .row small {
+  display: inline;
+}
+.group {
+  margin: 0 0 18px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.group > * {
+  min-height: 42px;
+  padding: 6px 0;
+}
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 18px 18px;
+}
+.page > h2,
+.styles legend {
+  margin: 0;
+  padding: 0 0 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.big {
+  width: 100%;
+  min-height: 34px;
+  font-size: 15px;
+}
+.page > .note {
+  margin: 12px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 70%;
+  padding: 24px;
+  text-align: center;
+}
+.empty h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.empty p {
+  margin: 0 0 8px;
+  color: var(--quiet);
+}
+.empty .actions {
+  justify-content: center;
+}
+
+.styles {
+  position: relative;
+}
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 2px 2px 8px;
+}
+.style-grid label {
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border-radius: 12px;
+}
+.style-grid label:has(:checked) {
+  background: var(--fill);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.style-grid label > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sample {
+  width: 100%;
+  aspect-ratio: 1.5 / 2.1;
+}
+.styles:not(.live) .sample {
+  display: none;
+}
+
 .rows {
   list-style: none;
-  margin: 0;
-  padding: 0;
 }
 .rows li {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  min-height: 50px;
 }
+.rows li > .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--quiet);
+}
+.rows li > span:not(.done) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rows strong,
+.rows small {
+  display: block;
+}
+.rows strong {
+  font-weight: 600;
+}
+.done {
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
 .stack {
-  grid-column: 1 / -1;
+  grid-area: stack;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-top: 1px solid var(--line);
+  background: var(--fill);
+}
+[data-motion="full"] .stack {
+  transition:
+    translate 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style {
+    translate: 0 100%;
+    opacity: 0;
+  }
 }
 .stack ol {
   flex: 1;
@@ -220,18 +689,38 @@ fieldset {
   gap: 6px;
   overflow-x: auto;
   margin: 0;
-  padding: 0;
+  padding: 3px;
   list-style: none;
 }
 .stack li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 2px 0 10px;
+  border-radius: 7px;
+  background: var(--fill);
+  box-shadow: inset 3px 0 var(--kind);
+}
+.stack li > span {
+  max-width: 130px;
+  margin-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.stack li .quiet {
+  width: 22px;
+}
+.stack > button,
+.stack form {
+  flex: none;
 }
 .stack form {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 .stack form input {
-  width: 100px;
+  width: 180px;
 }
 .handle {
   cursor: grab;
