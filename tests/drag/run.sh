@@ -32,7 +32,7 @@ printf '#!/bin/bash\nprintf "\\e[3;760;500t\\e[8;12;60t"\nexec python3 "%s/termi
 chmod +x "$work/terminal.command"
 open -a Terminal "$work/terminal.command"
 
-"$app" >"$work/app.log" 2>&1 &
+SPELLBOOK_TRACE=1 "$app" >"$work/app.log" 2>&1 &
 db=$SPELLBOOK_HOME/spellbook/spellbook.db
 for _ in {1..60}; do
   [[ -f $db ]] && break
@@ -68,7 +68,7 @@ now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
 film() {
   local cast=$1 start i
   start=$(now)
-  for i in $(seq 1 12); do
+  for i in $(seq 1 22); do
     sleep 0.3
     [[ $cast == 1 ]] && (
       screencapture -x -t jpg "$out/film-$(printf %02d "$i").jpg"

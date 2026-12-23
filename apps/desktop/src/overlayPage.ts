@@ -52,6 +52,7 @@ export function startOverlay() {
   listen<Spell>("spell", (e) => overlay?.begin(e.payload));
   listen<Point>("spell-move", (e) => overlay?.move(e.payload.x, e.payload.y));
   listen<Point>("spell-drop", (e) => {
+    report(`drop at ${e.payload.x}, ${e.payload.y}`);
     if (overlay) overlay.drop(e.payload.x, e.payload.y);
     else commands.hideOverlay();
   });

@@ -89,6 +89,7 @@ pub fn show(handle: &AppHandle, point: (f64, f64)) {
 }
 
 pub fn hide(handle: &AppHandle) {
+    log(handle, "before it hides");
     if let Ok(panel) = handle.get_webview_panel(OVERLAY) {
         panel.hide();
     }
@@ -100,6 +101,9 @@ pub fn send(handle: &AppHandle, event: &str, point: (f64, f64)) {
         // The panel is gone now. Keep the overlay in front of the app that got the text.
         show(handle, point);
         log(handle, "at the drop");
+        if std::env::var_os("SPELLBOOK_TRACE").is_some() {
+            trace(handle);
+        }
     }
     let area = cover(handle, point);
     let local = Point {
@@ -118,6 +122,39 @@ pub fn log(handle: &AppHandle, when: &str) {
         .get_webview_window(OVERLAY)
         .map(|w| (w.outer_position().ok(), w.outer_size().ok()));
     eprintln!("overlay {when}: visible {:?}, {place:?}", visible.ok());
+}
+
+/// Logs the state of the overlay for three seconds after a drop. Tests only.
+fn trace(handle: &AppHandle) {
+    let handle = handle.clone();
+    let start = std::time::Instant::now();
+    std::thread::spawn(move || {
+        for _ in 0..20 {
+            let app = handle.clone();
+            let _ = handle.run_on_main_thread(move || {
+                let Some(window) = app
+                    .get_webview_window(OVERLAY)
+                    .and_then(|w| w.ns_window().ok())
+                else {
+                    return;
+                };
+                let window: &objc2_app_kit::NSWindow = unsafe { &*window.cast() };
+                let ns_app = objc2_app_kit::NSApplication::sharedApplication(window.mtm());
+                eprintln!(
+                    "trace {} ms: visible {}, on this space {}, occlusion {}, number {}, alpha {}, app hidden {}, app active {}",
+                    start.elapsed().as_millis(),
+                    window.isVisible(),
+                    window.isOnActiveSpace(),
+                    window.occlusionState().0,
+                    window.windowNumber(),
+                    window.alphaValue(),
+                    ns_app.isHidden(),
+                    ns_app.isActive(),
+                );
+            });
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+    });
 }
 
 /// Moves the overlay when the card goes to another display.
