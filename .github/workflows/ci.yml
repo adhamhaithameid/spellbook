@@ -10,7 +10,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    runs-on: macos-latest
+    # The virtual display of newer images does not show WebGL, not even one plain square.
+    # On macos-15 it does, so the screenshots can prove the 3D cards and spells.
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
