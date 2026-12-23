@@ -120,6 +120,17 @@ function Loaded(
     sound: settings.sound,
   });
 
+  useEffect(() => {
+    // The first picture loads fonts and shaders. Do it before the first drag.
+    const face = {
+      id: "",
+      kind: "prompt",
+      title: "Warm up",
+      text: "",
+    } as const;
+    stage?.photo([face], PHOTO.width, PHOTO.height, PHOTO.card);
+  }, [stage]);
+
   const cards = useMemo(() => buildCards(skills, library), [skills, library]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const favourites = useMemo(

@@ -42,6 +42,15 @@ export class Overlay {
     this.world.onSlow = report;
   }
 
+  /** Loads the shaders, so that the first spell does not wait. */
+  warmUp() {
+    const face = { id: "", kind: "prompt", title: "", text: "" } as const;
+    const model = new CardModel(this.style, face, 0.1);
+    this.world.scene.add(model.group);
+    this.world.photo(16, 16, [model.group]);
+    model.dispose();
+  }
+
   /** A drag starts. The cards are made now, so that the drop does not wait. */
   begin(spell: Spell) {
     this.clear();

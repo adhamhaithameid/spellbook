@@ -288,6 +288,7 @@ pub fn run() {
                 store: Mutex::new(store),
             });
             effects::setup(app)?;
+            drag::warm_up();
             shell::setup(app, &hotkey)?;
             Ok(())
         })

@@ -15,6 +15,7 @@ export function startOverlay() {
   canvas.className = "stage";
   document.body.replaceChildren(canvas);
   const overlay = new Overlay(canvas);
+  overlay.warmUp();
   overlay.onSlow = report;
   overlay.onEnd = () => {
     commands.hideOverlay();
