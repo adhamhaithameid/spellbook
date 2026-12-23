@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @spellbook/desktop tauri dev",
     "build": "pnpm --filter @spellbook/desktop tauri build",
-    "check": "biome check . && pnpm --filter @spellbook/desktop build",
+    "check": "biome check . && pnpm --filter @spellbook/desktop build && pnpm --filter @spellbook/desktop test",
     "check:rust": "cd apps/desktop/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
   },
   "devDependencies": {

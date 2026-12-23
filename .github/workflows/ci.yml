@@ -11,13 +11,13 @@ concurrency:
 jobs:
   macos:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - uses: Swatinem/rust-cache@v2
         with:
@@ -25,3 +25,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm check:rust
+      - name: Generated types are current
+        run: git diff --exit-code
+      - name: Install a real skill from skills.sh
+        run: cargo test -- --ignored
+        working-directory: apps/desktop/src-tauri
+      - run: pnpm --filter @spellbook/desktop test:e2e
+      - name: Cast into real apps
+        run: |
+          pnpm --filter @spellbook/desktop tauri build --debug --no-bundle
+          tests/drag/run.sh
+        env:
+          DRAG_OUTPUT: ${{ runner.temp }}/drag
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: drag-screenshots
+          path: ${{ runner.temp }}/drag

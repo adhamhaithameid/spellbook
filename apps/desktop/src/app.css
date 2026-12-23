@@ -1,28 +1,246 @@
+/* Functional styles only. The visual design follows after the functional review. */
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#f7f7f8, #1b1c1f);
+  --raised: light-dark(#fff, #27282c);
+  --line: light-dark(#d4d5d9, #45474d);
+  --text: light-dark(#1b1c1f, #f2f2f3);
+  --quiet: light-dark(#5a5d66, #b0b3bb);
+  --focus: light-dark(#1d4ed8, #8fb4ff);
+  font: 13px / 1.45 system-ui;
+  color: var(--text);
+}
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
-  font: 14px system-ui;
-  background: #f4f4f5;
-  color: #18181b;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
-main {
-  padding: 16px;
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+header p {
+  flex: 1;
+  margin: 0;
+  color: var(--quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+nav {
+  display: flex;
+  gap: 4px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+button:disabled {
+  opacity: 0.45;
+}
+button[aria-current],
+button[aria-pressed="true"] {
+  border-color: var(--focus);
+}
+.danger {
+  background: #b42318;
+  color: #fff;
 }
 .cards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+}
+.browse,
+.page,
+.details {
+  overflow-y: auto;
+  padding: 12px;
+}
+.page {
+  flex: 1;
+}
+.bar {
   display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.bar input {
+  flex: 1;
+  min-width: 0;
+}
+.bar select {
+  max-width: 120px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+}
+.card {
+  height: 152px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--kind);
+  border-radius: 8px;
+  background: var(--raised);
+  cursor: grab;
+}
+.card[aria-selected="true"] {
+  border-color: var(--focus);
+}
+.card strong {
+  overflow-wrap: anywhere;
+}
+.skill {
+  --kind: #1d4ed8;
+}
+.prompt {
+  --kind: #b45309;
+}
+.combo {
+  --kind: #7e22ce;
+}
+.kind,
+.card .text {
+  color: var(--quiet);
+  font-size: 11px;
+}
+.details {
+  width: 264px;
+  border-left: 1px solid var(--line);
+}
+.details h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+label,
+.field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.page label,
+.field {
+  max-width: 340px;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0 0 10px;
+}
+.preview,
+.markdown {
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+.preview {
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+  margin: 0 0 10px;
+  padding: 8px;
+  font:
+    12px / 1.5 ui-monospace,
+    monospace;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+.markdown pre {
+  white-space: pre-wrap;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stack {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+.stack ol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.card {
-  width: 120px;
-  height: 168px;
-  box-sizing: border-box;
-  padding: 12px;
-  border-radius: 10px;
-  background: #1f2937;
-  color: #fff;
+.stack li {
+  white-space: nowrap;
+}
+.stack form {
+  display: flex;
+  gap: 4px;
+}
+.stack form input {
+  width: 100px;
+}
+.handle {
   cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
+  white-space: nowrap;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
