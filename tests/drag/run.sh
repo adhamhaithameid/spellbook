@@ -72,9 +72,11 @@ cast() {
   # The panel follows the pointer. If it did not move, it did not open again.
   if [[ $x -gt 12 || $y -lt 100 ]]; then echo "FAIL  the panel did not open at the pointer: $panel"; failed=1; fi
   screencapture -x "$out/panel-$card.png" || true
+  casts=$((casts + 1))
+  (sleep 0.9; screencapture -x "$out/drag-$casts.png") &
   "$work/screen" drag $((x + 54 + 74 * (card - 1))) $((y + 240)) "$@"
   sleep 0.4
-  screencapture -x "$out/spell-$((++casts)).png" || true
+  screencapture -x "$out/spell-$casts.png" || true
   sleep 1
 }
 

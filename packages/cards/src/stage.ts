@@ -51,8 +51,7 @@ class Actor {
  * layout, focus, clicks and names for screen readers. The canvas takes no input.
  */
 export class Stage {
-  /** `true` stops every movement. The cards stay in 3D. */
-  reduced = false;
+  private calm = false;
   readonly sound = new Sound();
   private world: World;
   private style: CardStyle;
@@ -83,6 +82,18 @@ export class Stage {
       capture: true,
       passive: true,
     });
+  }
+
+  /** `true` stops every movement. The cards stay in 3D. */
+  set reduced(value: boolean) {
+    this.calm = value;
+  }
+  get reduced() {
+    return this.calm || this.world.still;
+  }
+
+  set onSlow(report: (message: string) => void) {
+    this.world.onSlow = report;
   }
 
   setStyle(id: StyleId) {

@@ -221,9 +221,9 @@ nav button[aria-current] {
   box-shadow: var(--shade);
   cursor: grab;
 }
-.card:hover,
+/* A raised card must not cover the click area of the next card. */
 .card:focus-visible {
-  z-index: 1;
+  outline-offset: 5px;
 }
 .live .card {
   background: none;
@@ -232,9 +232,6 @@ nav button[aria-current] {
 }
 .live .card > * {
   opacity: 0;
-}
-.live .card:focus-visible {
-  outline-offset: 5px;
 }
 .card strong {
   overflow-wrap: anywhere;

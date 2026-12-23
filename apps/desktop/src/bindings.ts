@@ -33,6 +33,8 @@ export const commands = {
 	hide: (options?: InvokeOptions) => __TAURI_INVOKE<void>("hide", undefined, options),
 	/** The overlay calls this when its last light is gone. */
 	hideOverlay: (options?: InvokeOptions) => __TAURI_INVOKE<void>("hide_overlay", undefined, options),
+	/** Messages from the pages, for a bug report. They hold no card text. */
+	report: (message: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("report", { message }, options),
 };
 
 /** Built-in Tauri events */

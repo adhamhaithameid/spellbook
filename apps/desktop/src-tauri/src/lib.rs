@@ -204,10 +204,17 @@ fn drag_cast(
             }),
         },
     );
-    if started.is_err() {
+    if let Err(error) = &started {
+        eprintln!("could not start the drag: {error}");
         effects::hide(window.app_handle());
     }
     started
+}
+
+/// Messages from the pages, for a bug report. They hold no card text.
+#[tauri::command]
+fn report(window: WebviewWindow, message: String) {
+    eprintln!("{}: {message}", window.label());
 }
 
 /// The overlay calls this when its last light is gone.
@@ -246,6 +253,7 @@ fn commands() -> Builder<tauri::Wry> {
         drag_cast,
         hide,
         hide_overlay,
+        report,
     ])
 }
 

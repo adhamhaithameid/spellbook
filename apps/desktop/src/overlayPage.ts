@@ -1,6 +1,7 @@
 import { Overlay, type Spell } from "@spellbook/cards";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "./bindings";
+import { report } from "./report";
 
 interface Point {
   x: number;
@@ -14,6 +15,7 @@ export function startOverlay() {
   canvas.className = "stage";
   document.body.replaceChildren(canvas);
   const overlay = new Overlay(canvas);
+  overlay.onSlow = report;
   overlay.onEnd = () => {
     commands.hideOverlay();
   };

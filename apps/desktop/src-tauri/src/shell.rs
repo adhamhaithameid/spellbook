@@ -54,6 +54,7 @@ pub fn setup(app: &mut App, hotkey: &str) -> Result<(), Box<dyn std::error::Erro
         .corner_radius(14.0)
         .with_window(|w| {
             w.decorations(false)
+                .transparent(true)
                 .visible(false)
                 .disable_drag_drop_handler()
                 .effects(

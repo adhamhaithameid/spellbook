@@ -38,10 +38,17 @@ export class Overlay {
     this.world.step = this.step;
   }
 
+  set onSlow(report: (message: string) => void) {
+    this.world.onSlow = report;
+  }
+
   /** A drag starts. The cards are made now, so that the drop does not wait. */
   begin(spell: Spell) {
     this.clear();
-    this.spell = spell;
+    this.spell = {
+      ...spell,
+      reduced: spell.reduced || this.world.still,
+    };
     this.sound.on = spell.sound;
     this.sound.lift();
     this.style = styleOf(spell.style);
@@ -52,7 +59,7 @@ export class Overlay {
     this.size.jump(spell.width * 1.1);
     this.tilt.jump(-1.1);
     this.power.jump(0);
-    if (spell.reduced) return;
+    if (this.spell.reduced) return;
     this.models = spell.cards.slice(0, 3).map((data, i) => {
       const model = new CardModel(this.style, data, 0.55);
       model.group.scale.setScalar(spell.width / W);

@@ -28,6 +28,12 @@ export class World {
   private frame = 0;
   private last = 0;
   private resizes: ResizeObserver;
+  private pace = { frames: 0, time: -0.5 };
+  private level = 0;
+  /** The computer is too slow for movement, even with less detail. */
+  still = false;
+  /** Runs when the level of detail goes down. */
+  onSlow = (_message: string) => {};
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -86,7 +92,7 @@ export class World {
 
   private resize() {
     this.shape(this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.wake();
   }
@@ -117,14 +123,41 @@ export class World {
     this.frame = requestAnimationFrame(this.tick);
   };
 
+  /** Counts frames that follow each other. The first half second loads shaders. */
+  private measure(dt: number) {
+    const { pace } = this;
+    pace.time += dt;
+    if (pace.time <= 0) return;
+    pace.frames++;
+    if (pace.time < 1) return;
+    const rate = pace.frames / pace.time;
+    this.pace = { frames: 0, time: 0 };
+    if (rate > 24 || this.level === 2) return;
+    this.level++;
+    if (this.level === 1) {
+      this.sun.castShadow = this.ground.visible = false;
+      this.resize();
+    } else this.still = true;
+    this.onSlow(
+      `3D runs at ${rate.toFixed(1)} frames per second: ${this.still ? "movement is off" : "less detail"}`,
+    );
+  }
+
+  private get ratio() {
+    return this.level ? 1 : Math.min(devicePixelRatio, 2);
+  }
+
   private tick = (now: number) => {
-    const dt = Math.min(Math.max(now - this.last, 0) / 1000, 0.05);
+    // A long limit keeps the right speed on a slow computer.
+    const dt = Math.min(Math.max(now - this.last, 0) / 1000, 0.4);
+    this.measure(dt);
     this.last = now;
     this.frame = 0;
     const moving = this.step(dt);
     this.draw();
     if ((moving || this.fx.busy) && !document.hidden)
       this.frame = requestAnimationFrame(this.tick);
+    else this.pace = { frames: 0, time: -0.2 };
   };
 
   private draw() {
@@ -162,7 +195,7 @@ export class World {
     renderer.render(scene, this.camera);
     const png = canvas.toDataURL("image/png");
     for (const o of hidden) o.visible = true;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(this.ratio);
     renderer.setSize(before[0], before[1], false);
     this.shape(before[0], before[1]);
     this.draw();

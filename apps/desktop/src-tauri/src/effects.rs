@@ -70,6 +70,8 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
         .transparent(true)
         .with_window(|w| {
             w.decorations(false)
+                // Without this the page has a white background.
+                .transparent(true)
                 .visible(false)
                 .focused(false)
                 .disable_drag_drop_handler()

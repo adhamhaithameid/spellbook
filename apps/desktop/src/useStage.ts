@@ -1,5 +1,6 @@
 import { Stage, type StyleId } from "@spellbook/cards";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { report } from "./report";
 
 const RETRIES = 5;
 
@@ -38,9 +39,10 @@ export function useStage(options: {
     canvas.addEventListener("webglcontextlost", again);
     try {
       made = new Stage(canvas, grid.current, frame.current, first.current);
+      made.onSlow = report;
       setStage(made);
     } catch (error) {
-      console.warn("3D cards are not available", error);
+      report(`3D cards are not available: ${error}`);
       again();
     }
     return () => {
