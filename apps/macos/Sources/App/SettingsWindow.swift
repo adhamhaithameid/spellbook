@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SpellbookEngine
 import Spells
 import SwiftUI
@@ -47,6 +48,7 @@ struct OpenSettings: View {
       }
       Section {
         LabeledContent("Hotkey") { HotkeyField(book: book) }
+        LoginToggle()
       } footer: {
         if !book.message.isEmpty {
           Text(book.message).font(.system(size: 12)).foregroundStyle(.secondary)
@@ -169,6 +171,39 @@ struct LauncherChoice: View {
         }
       }
     }
+  }
+}
+
+/// The system keeps this setting, because a person can also change it in System Settings.
+struct LoginToggle: View {
+  @State private var status = SMAppService.mainApp.status
+  @State private var problem = ""
+
+  var body: some View {
+    Toggle(isOn: Binding(get: { status == .enabled || status == .requiresApproval }, set: change)) {
+      Text("Open at login")
+      let note = problem.isEmpty ? Self.note(status) : problem
+      if !note.isEmpty { Text(note) }
+    }
+    if status == .requiresApproval {
+      Button("Open Login Items Settings…") { SMAppService.openSystemSettingsLoginItems() }
+    }
+  }
+
+  static func note(_ status: SMAppService.Status) -> String {
+    switch status {
+    case .requiresApproval: "Allow Spellbook in System Settings, General, Login Items."
+    case .notFound: "Move Spellbook to the Applications folder first."
+    default: ""
+    }
+  }
+
+  private func change(_ on: Bool) {
+    problem = ""
+    do {
+      if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    } catch { problem = error.localizedDescription }
+    status = SMAppService.mainApp.status
   }
 }
 

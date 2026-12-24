@@ -51,6 +51,8 @@ final class World {
   var ring = Ring()
   var shade = Shade()
   var aura = Aura()
+  /// The card with the keyboard focus, and the colour of its ring.
+  var focus: (card: CardModel, color: Vec3)?
   /// The cards lie over something. In the overlay they do not.
   var shadows = true
   /// 4 for smooth card edges, 1 for light over a whole screen.
@@ -120,6 +122,7 @@ final class World {
       if lit { drawAura(card, encoder, sheen: false) }
       draw(card, encoder)
       if lit { drawAura(card, encoder, sheen: true) }
+      if let focus, focus.card === card { drawFocus(card, focus.color, encoder) }
     }
     if let card = aura.card, !card.visible, aura.power > 0.01 {
       drawAura(card, encoder, sheen: false)
@@ -195,6 +198,17 @@ final class World {
         box: Vec4(CardSize.width / 2 + room, CardSize.height / 2 + room, 0, 0),
         color: Vec4(aura.look.sparks[0].raw, 1), second: Vec4(aura.look.sparks[1].raw, 1),
         state: Vec4(aura.time, aura.power, 0, 0)))
+  }
+
+  private func drawFocus(_ card: CardModel, _ color: Vec3, _ encoder: MTLRenderCommandEncoder) {
+    let (gap, line) = (2 / card.scale, 3 / card.scale)
+    let room = gap + line * 2
+    flat(
+      "focusFragment", encoder,
+      Flat(
+        model: card.frame,
+        box: Vec4(CardSize.width / 2 + room, CardSize.height / 2 + room, 0, 0),
+        color: Vec4(color, 1), state: Vec4(gap, line, 0, 0)))
   }
 
   private func drawShade(_ encoder: MTLRenderCommandEncoder) {

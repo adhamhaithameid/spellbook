@@ -1,4 +1,6 @@
 import AppKit
+import Metal
+import QuartzCore
 import SpellbookEngine
 import Testing
 
@@ -103,5 +105,51 @@ struct PictureTests {
         NSImage(systemSymbolName: glyph.symbol, accessibilityDescription: nil) != nil,
         "\(glyph.symbol)")
     }
+  }
+
+  /// Prints numbers for a person. It has no limit, because a virtual Mac has no real graphics card.
+  @Test func `the graphics card draws a frame in time`() throws {
+    let gpu = try #require(GPU.shared)
+    let stage = Stage()
+    let cards = (0..<10).map { card(.prompt, .bug, "Card \($0)", "Text of the card") }
+    stage.sync(
+      cards.enumerated().map { i, card in
+        StageCard(card, box: CGRect(x: 40 + i * 80, y: 180, width: 140, height: 196), fan: Double(i % 5) - 2)
+      })
+    stage.hover(cards[2].id, at: CGPoint(x: 260, y: 220))
+    _ = stage.picture(size: CGSize(width: 930, height: 640), after: 1, scale: 1)
+    let hand = try time(stage.world, gpu, "ten cards, 930 by 640 points", scale: 2)
+
+    let overlay = Overlay()
+    overlay.prepare([samples[0]], .ticket)
+    _ = overlay.picture(size: CGSize(width: 1512, height: 982), dragging: 0.2, after: 0.8)
+    let spell = try time(overlay.world, gpu, "a spell on a full screen, 1512 by 982 points", scale: 2)
+    #expect(hand > 0 && spell > 0)
+  }
+
+  /// The median time of 60 frames in milliseconds.
+  private func time(_ world: World, _ gpu: GPU, _ name: String, scale: Float) throws -> Double {
+    let size = (Int(world.width * scale), Int(world.height * scale))
+    let description = MTLTextureDescriptor.texture2DDescriptor(
+      pixelFormat: GPU.format, width: size.0, height: size.1, mipmapped: false)
+    description.usage = .renderTarget
+    description.storageMode = .private
+    let texture = try #require(gpu.device.makeTexture(descriptor: description))
+    var graphics: [Double] = [], processor: [Double] = []
+    for _ in 0..<60 {
+      let commands = try #require(gpu.queue.makeCommandBuffer())
+      let start = CACurrentMediaTime()
+      world.draw(into: texture, scale: scale, commands)
+      processor.append((CACurrentMediaTime() - start) * 1000)
+      commands.commit()
+      commands.waitUntilCompleted()
+      graphics.append((commands.gpuEndTime - commands.gpuStartTime) * 1000)
+    }
+    let middle = graphics.sorted()[30]
+    print(
+      "speed of \(name): graphics \(middle.formatted(.number.precision(.fractionLength(2)))) ms,",
+      "processor \(processor.sorted()[30].formatted(.number.precision(.fractionLength(2)))) ms on \(gpu.device.name)"
+    )
+    return middle
   }
 }

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-type="software" data-style="ticket">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spellbook privacy: what stays on your Mac</title>
+    <meta name="description" content="What the Spellbook app keeps on your Mac, when it goes online, and what this website stores." />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Spellbook privacy: what stays on your Mac" />
+    <meta property="og:description" content="What the Spellbook app keeps on your Mac, when it goes online, and what this website stores." />
+    <meta property="og:image" content="./share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111113" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      document.documentElement.classList.add("m-enter");
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body class="reading">
+    <!-- nav -->
+    <main id="top">
+      <section class="section" id="start" data-enter>
+        <div class="wrap">
+          <div class="head">
+            <h1>Your cards stay on your Mac</h1>
+            <p>Spellbook has no account, no server and no telemetry. This page says what the app keeps and when it goes online.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ground-alt" id="keeps">
+        <div class="wrap">
+          <div class="head">
+            <h2>What the app keeps on your Mac</h2>
+            <p>Everything is in one folder that you can open and delete.</p>
+          </div>
+          <div class="facts facts--wide">
+            <div>
+              <h3>Prompts, combos and settings</h3>
+              <p>They are in a local database: Library, Application Support, dev.spellbook.desktop.</p>
+            </div>
+            <div>
+              <h3>The text that you type in blanks</h3>
+              <p>The app keeps the last text for each blank, so that you do not type it again.</p>
+            </div>
+            <div>
+              <h3>The history of your casts</h3>
+              <p>The app counts which card you used, when, and in which app. It does not store the text of the cast.</p>
+            </div>
+            <div>
+              <h3>Skills</h3>
+              <p>They stay in the folders of your coding agents. Spellbook reads them there.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="online">
+        <div class="wrap">
+          <div class="head">
+            <h2>When the app goes online</h2>
+            <p>It goes online only for skills.sh, and only when you ask for it.</p>
+          </div>
+          <div class="facts facts--wide">
+            <div>
+              <h3>Search</h3>
+              <p>The app sends the words that you type in Get Skills to skills.sh.</p>
+            </div>
+            <div>
+              <h3>Install and update</h3>
+              <p>The app runs the skills tool from npm. It downloads the skill from its source, with the telemetry of the tool off.</p>
+            </div>
+            <div>
+              <h3>Everything else</h3>
+              <p>Casting, search in your cards and settings work with no connection.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ground-alt" id="reads">
+        <div class="wrap">
+          <div class="head">
+            <h2>What the app can see</h2>
+            <p>It asks for no macOS permission.</p>
+          </div>
+          <div class="facts facts--wide">
+            <div>
+              <h3>The app below your card</h3>
+              <p>During a drag, Spellbook reads which app is below the pointer, to choose the right text. It does not read the content of that app.</p>
+            </div>
+            <div>
+              <h3>The app in front</h3>
+              <p>The dock can show over chosen apps only, so it checks which app is in front.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="site">
+        <div class="wrap">
+          <div class="head">
+            <h2>What this website stores</h2>
+            <p>One setting. There are no cookies and no analytics.</p>
+          </div>
+          <div class="facts facts--wide">
+            <div>
+              <h3>Your Motion choice</h3>
+              <p>If you use the Motion switch, your browser remembers it. It is not sent to anyone.</p>
+            </div>
+            <div>
+              <h3>Links to other sites</h3>
+              <p>GitHub, the App Store and rustup.rs have their own privacy rules.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="closing" id="get">
+      <div class="wrap">
+        <div class="close">
+          <div>
+            <h2>Try a cast on this site first</h2>
+            <p>The first page has two hands of cards and a message box. You need no install for that.</p>
+            <p class="btn-row"><a class="btn btn--primary" href="./index.html">Try the cards</a></p>
+          </div>
+          <ul class="hand" data-hand="left" aria-hidden="true">
+            <li><!-- card div cause data-style="desk" --></li>
+            <li><!-- card div tdd data-style="tarot" --></li>
+            <li><!-- card div ship data-style="ticket" --></li>
+            <li><!-- card div explain data-style="trading" --></li>
+            <li><!-- card div docs data-style="arcane" --></li>
+          </ul>
+        </div>
+        <div class="directory">
+          <!-- footer -->
+          <p class="legal">Spellbook is open source under the MIT licence. Product names belong to their owners.</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

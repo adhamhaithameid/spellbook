@@ -18,6 +18,7 @@ final class Caster: NSObject, NSDraggingSource {
   private var written: String?
   private weak var origin: NSWindow?
   private var start = NSPoint.zero
+  private var hadKeyboard = false
 
   /// The picture that the system drags: its size, and the card inside it.
   private static let photo = (size: CGSize(width: 210, height: 260), card: CGFloat(132))
@@ -79,6 +80,7 @@ final class Caster: NSObject, NSDraggingSource {
     (self.ids, texts, target, written, origin) = (ids, [:], nil, nil, view.window)
     dragging = true
     start = NSEvent.mouseLocation
+    hadKeyboard = view.window?.isKeyWindow ?? false
     let settings = book.settings
     overlay.begin(
       faces, settings.cardStyle, width: Self.photo.card, reduced: book.reduced,
@@ -138,6 +140,7 @@ final class Caster: NSObject, NSDraggingSource {
     // The window comes back, or it is closed now and must be visible the next time.
     window?.alphaValue = 1
     window?.ignoresMouseEvents = false
+    if !landed, hadKeyboard, window?.isVisible == true { window?.makeKey() }
   }
 
   /// The bundle id of the front app at a point. Needs no permission.

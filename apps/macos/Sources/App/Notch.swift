@@ -93,7 +93,7 @@ struct NotchView: View {
       HStack(spacing: 6) {
         SearchField(picker: picker, size: 16)
         Text(picker.book.message).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-        ToolButton("Library", "rectangle.on.rectangle.angled") { picker.library(nil) }
+        LauncherTools(picker: picker)
       }
       .padding(.leading, 12).padding(.trailing, 4)
       .frame(height: 38)

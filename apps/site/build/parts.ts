@@ -42,7 +42,7 @@ const nav = (page: string) => {
 
 const footer = (page: string) => {
   const home = page === "index" ? "" : "./index.html";
-  const install = page === "index" ? "./install.html" : "";
+  const install = page === "install" ? "" : "./install.html";
   return `
         <div class="links">
           <div>
@@ -61,6 +61,8 @@ const footer = (page: string) => {
           </div>
           <div>
             <h3>Project</h3>
+            <a href="./privacy.html">Privacy</a>
+            <a href="./changelog.html">Changelog</a>
             <a href="${REPO}/issues">Report an issue</a>
             <a href="${REPO}/blob/main/README.md">Read the README</a>
             <a href="${REPO}/blob/main/LICENSE">MIT licence</a>
@@ -78,7 +80,7 @@ export function parts(): Plugin {
     transformIndexHtml: {
       order: "pre",
       handler(html, { path }) {
-        const page = path.includes("install") ? "install" : "index";
+        const page = /(\w+)\.html/.exec(path)?.[1] ?? "index";
         let count = 0;
         return html.replace(
           /<!-- (nav|footer|card|text)(?: (.*?))? -->/g,

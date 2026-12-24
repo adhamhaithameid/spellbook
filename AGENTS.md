@@ -22,6 +22,7 @@ Read `docs/HANDOFF.md` before a change of scope or architecture. Update its deci
 - Before each push: `pnpm check`, `pnpm check:rust` and `pnpm check:macos`
 - After a change in `crates/engine`: `apps/macos/Scripts/engine.sh`, then `swift build` in `apps/macos`
 - `PICTURES=<folder> swift test` in `apps/macos` saves a picture of each card style, spell and window. No window opens.
+- `apps/macos/Scripts/gallery.sh` puts all these pictures on one page: every state of the cards, spells and windows.
 - `pnpm --filter @spellbook/cards dev`: the card workshop on localhost. It is for the website only.
 - `pnpm --filter @spellbook/site dev`, `build` and `test`: the website. The tests run the built site in headless Chromium, WebKit and Firefox.
 - `tests/drag/run.sh` moves the real mouse. It tests each launcher. Leave it to CI. Do not run it on the owner's Mac without a time slot.

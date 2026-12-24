@@ -142,6 +142,18 @@ window Spellbook 640 444 >/dev/null
 "$screen" key 53
 if gone Spellbook 640 444; then ok "Escape closes the window"; else fail "Escape did nothing"; fi
 
+"$screen" key 49 option
+read -r x y _ _ <<<"$(window Spellbook 640 444)"
+# Nothing takes a card in the empty right corner of the desktop.
+"$screen" drag $((x + 200)) $((y + 163)) 1000 600
+sleep 1.2
+if window Spellbook 640 444 >/dev/null; then ok "the window comes back after a cancelled drag"; else fail "the window is gone"; fi
+"$screen" key 53
+if gone Spellbook 640 444; then ok "the window has the keyboard after a cancelled drag"; else fail "Escape did nothing after a cancelled drag"; fi
+for _ in {1..20}; do "$screen" key 49 option; done
+sleep 0.5
+if gone Spellbook 640 444; then ok "20 fast hotkeys end with a closed window"; else fail "the window is open after 20 hotkeys"; fi
+
 echo "== Dock"
 start "{$full,\"launcher\":\"dock\",\"dock_shows\":\"always\"}"
 # The start opens the search next to the dock.
@@ -161,6 +173,13 @@ check "a prompt from the dock is one line in a terminal" "$work/terminal.txt" "$
 window Spellbook 360 392 >/dev/null
 "$screen" move 400 700
 if gone Spellbook 360 392; then ok "the list closes when the pointer leaves"; else fail "the list stayed open"; fi
+"$screen" shake $((x + 28)) $((y + 32)) 400 700 20
+if gone Spellbook 360 392; then ok "20 fast movements end with a closed list"; else fail "the list stayed open after fast movements"; fi
+"$screen" shake 400 700 $((x + 28)) $((y + 128)) 20
+sleep 0.4
+if window Spellbook 360 392 >/dev/null; then ok "20 fast movements end with an open list"; else fail "the list is closed below the pointer"; fi
+"$screen" move 400 700
+gone Spellbook 360 392 || fail "the list stayed open"
 start "{$full,\"launcher\":\"dock\",\"dock_shows\":\"apps\",\"dock_apps\":[\"com.apple.Terminal\"]}"
 "$screen" key 53
 osascript -e 'tell application "Finder" to activate' || true
@@ -186,16 +205,30 @@ check "a skill from the notch is a sentence in a text view" "$work/receiver.txt"
 window Spellbook 720 412 >/dev/null
 "$screen" move 400 760
 if gone Spellbook 720 412; then ok "the notch closes when the pointer leaves"; else fail "the notch stayed open"; fi
+"$screen" shake $((width / 2)) 8 400 760 20
+if gone Spellbook 720 412; then ok "20 fast movements end with a closed notch"; else fail "the notch stayed open after fast movements"; fi
+"$screen" shake 400 760 $((width / 2)) 8 20
+sleep 0.6
+if window Spellbook 720 412 >/dev/null; then ok "20 fast movements end with an open notch"; else fail "the notch is closed below the pointer"; fi
+photo notch-shaken
+"$screen" key 53
+
+echo "== Settings"
+start "{$full,\"launcher\":\"window\"}"
+"$screen" key 43 command
+sleep 1.5
+photo settings
+list=$("$screen" list Spellbook)
+if gone Spellbook 640 444 && [[ $list == *"Width = 640"* ]]; then ok "Command and comma opens Settings"; else fail "Settings did not open"; fi
 
 echo "== Cards"
 start "{$full,\"launcher\":\"cards\"}"
 sleep 2
 photo cards
 "$screen" list Spellbook
-# The only skill is the middle card of the left hand: a quarter into the space between the sidebar
-# and the details.
+# The only skill is the middle card of the left hand: a quarter into the space after the sidebar.
 read -r x y w h <<<"$(window Spellbook)"
-card="$((x + 190 + (w - 480) / 4 + 6)) $((y + 52 + (h - 112) / 2))"
+card="$((x + 190 + (w - 190) / 4 + 6)) $((y + 52 + (h - 112) / 2))"
 # shellcheck disable=SC2086
 value=$("$screen" light "$out/cards.jpg" $card)
 if [[ $value -lt 200 ]]; then ok "the 3D cards are on the screen: brightness $value"; else fail "the library is blank: brightness $value"; fi

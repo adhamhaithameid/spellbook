@@ -51,6 +51,7 @@ class SpellPanel: NSPanel {
 
 enum Key {
   static let up: UInt16 = 126, down: UInt16 = 125, tab: UInt16 = 48, escape: UInt16 = 53
+  static let comma: UInt16 = 43
   static let enter: [UInt16] = [36, 76]
 }
 

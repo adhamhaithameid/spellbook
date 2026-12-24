@@ -18,8 +18,8 @@ final class LibraryState {
   /// The ids of the cards in the stack, top card first.
   var stack: [String] = []
   var editing: Prompt? { didSet { if editing != nil { inspecting = true } } }
-  /// The details are open. A narrow window can close them.
-  var inspecting = true
+  /// The details are open. They start closed, so that the hands have room for readable cards.
+  var inspecting = false
 
   init(_ book: Book, _ caster: Caster) {
     (self.book, self.caster) = (book, caster)
@@ -53,12 +53,14 @@ final class LibraryState {
   }
 
   func copy(_ ids: [String]) {
-    guard caster.copy(ids) else { return }
+    guard caster.copy(ids) else { return showDetails(ids.first) }
     ids.forEach(stage.cast)
   }
+  /// A card with an empty blank needs its form.
+  private func showDetails(_ card: String?) { (selected, inspecting) = (card, true) }
   func drag(_ ids: [String], _ view: NSView, _ event: NSEvent) -> Bool {
     guard caster.drag(ids, from: view, event) else {
-      selected = ids.first
+      showDetails(ids.first)
       return false
     }
     stage.lift(ids)
@@ -187,7 +189,15 @@ struct CardControl: View {
       .focusable()
       .focused(focus, equals: card.id)
       .focusEffectDisabled()
-      .onChange(of: focused) { if focused { state.selected = card.id } }
+      .onChange(of: focused) {
+        if focused {
+          state.selected = card.id
+          state.stage.focus(card.id)
+        } else {
+          state.stage.unfocus(card.id)
+        }
+      }
+      .onDisappear { state.stage.unfocus(card.id) }
       .onKeyPress(.return) {
         state.copy([card.id])
         return .handled
@@ -210,7 +220,10 @@ struct CardControl: View {
           .joined(separator: ", ")
       )
       .accessibilityAddTraits(state.current?.id == card.id ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { state.selected = card.id }
+      .accessibilityAction {
+        state.selected = card.id
+        state.inspecting = true
+      }
       .accessibilityAction(named: "Copy") { state.copy([card.id]) }
       .accessibilityAction(named: "Add to stack") { state.add(card) }
       .overlay {
@@ -225,14 +238,9 @@ struct CardControl: View {
             state.selected = card.id
             state.editing = nil
             focus.wrappedValue = card.id
+            state.inspecting = true
           },
           drag: { state.drag([card.id], $0, $1) })
-      }
-      .overlay {
-        if focused {
-          RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 3)
-            .padding(-5)
-        }
       }
       .frame(width: box.width, height: box.height)
       .offset(x: box.minX, y: box.minY)
@@ -305,9 +313,12 @@ struct HandsView: View {
   /// A fan of up to five cards in one half of the area.
   static func layout(_ cards: [Card], _ side: Side, _ area: CGSize) -> [StageCard] {
     let half = area.width / 2
-    let width = min(150, half / 2.75, max(area.height - 150, 60) / 1.5)
+    // Each card shows 0.6 of the card below it, which is the start of its title.
+    // A tilted card needs a little more room at both ends.
+    let gaps = CGFloat(max(cards.count - 1, 0))
+    let width = min(170, (half - 16) / (1.3 + gaps * 0.6), max(area.height - 150, 60) / 1.5)
     let height = Stage.height(width: width)
-    let step = min(width * 0.58, (half - width - 40) / CGFloat(max(cards.count - 1, 1)))
+    let step = width * 0.6
     let centre = CGPoint(
       x: side == .skills ? half / 2 + 6 : half * 1.5 - 6, y: (area.height - 60) / 2)
     return cards.enumerated().map { i, card in
@@ -428,6 +439,7 @@ struct StackBar: View {
       }
       .scrollIndicators(.never)
       TextField("Combo name", text: $name).frame(width: 130).onSubmit(save)
+        .accessibilityLabel("Combo name")
       Button("Save", action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
       Button("Copy") { state.copy(state.stack) }.buttonStyle(.borderedProminent)
       ToolButton("Clear the stack", "xmark") { state.stack = [] }
@@ -483,7 +495,7 @@ final class LibraryWindow {
     state.book.message = ""
     state.book.refresh()
     if let card {
-      (state.section, state.query, state.selected) = (.all, "", card)
+      (state.section, state.query, state.selected, state.inspecting) = (.all, "", card, true)
     }
     let area = NSScreen.under(NSEvent.mouseLocation).visibleFrame
     if !panel.isVisible {
