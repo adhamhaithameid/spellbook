@@ -225,7 +225,8 @@ start "{$full,\"launcher\":\"window\"}"
 sleep 1.5
 photo settings
 list=$("$screen" list Spellbook)
-if gone Spellbook 640 444 && [[ $list == *"Width = 640"* ]]; then ok "Command and comma opens Settings"; else fail "Settings did not open"; fi
+# Layer 3 is above the windows of other apps.
+if gone Spellbook 640 444 && [[ $list == *"layer 3"*"Width = 640"* ]]; then ok "Command and comma opens Settings"; else fail "Settings did not open in front: $list"; fi
 
 echo "== Cards"
 start "{$full,\"launcher\":\"cards\"}"
@@ -238,6 +239,7 @@ card="$((x + 190 + (w - 190) / 4 + 6)) $((y + 52 + (h - 112) / 2))"
 # shellcheck disable=SC2086
 value=$("$screen" light "$out/cards.jpg" $card)
 if [[ $value -lt 200 ]]; then ok "the 3D cards are on the screen: brightness $value"; else fail "the library is blank: brightness $value"; fi
+# macOS still counts Command as held after the last test. A held key must not stop a cast.
 # shellcheck disable=SC2086
 "$screen" drag $card $receiver
 check "a skill from the left hand is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."

@@ -204,6 +204,16 @@ struct RuleTests {
     #expect(opened == 1)
   }
 
+  @Test func `each Settings tab fits in its window`() throws {
+    let window = SettingsWindow(try Bench().book).window
+    let tabs = try #require(window.contentViewController as? NSTabViewController)
+    for index in tabs.tabViewItems.indices {
+      tabs.selectedTabViewItemIndex = index
+      window.layoutIfNeeded()
+      #expect(window.contentLayoutRect.width == 640, "\(tabs.tabViewItems[index].label)")
+      #expect(tabs.tabView.frame.width == 640)
+    }
+  }
   @Test func `the login switch says what to do`() {
     #expect(LoginToggle.note(.enabled).isEmpty)
     #expect(LoginToggle.note(.notRegistered).isEmpty)

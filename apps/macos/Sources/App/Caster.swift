@@ -102,6 +102,8 @@ final class Caster: NSObject, NSDraggingSource {
     // A drop back on Spellbook does nothing.
     context == .outsideApplication ? .copy : []
   }
+  // A held Command key would forbid the copy, and then no app takes the card.
+  func ignoreModifierKeys(for session: NSDraggingSession) -> Bool { true }
 
   func draggingSession(_ session: NSDraggingSession, movedTo point: NSPoint) {
     overlay.move(point)

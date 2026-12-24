@@ -10,7 +10,8 @@ func log(_ text: String) {
 }
 func describe(_ drag: NSDraggingInfo) -> String {
   let types = drag.draggingPasteboard.types?.map(\.rawValue) ?? []
-  return "source allows \(drag.draggingSourceOperationMask.rawValue), types \(types)"
+  let keys = NSEvent.modifierFlags.rawValue
+  return "source allows \(drag.draggingSourceOperationMask.rawValue), keys \(keys), types \(types)"
 }
 final class View: NSTextView {
   override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
