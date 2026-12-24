@@ -9,18 +9,27 @@ class SpellPanel: NSPanel {
   var onKey: (NSEvent) -> Bool = { _ in false }
   var onResign: () -> Void = {}
 
-  init(_ content: some View, size: CGSize, level: NSWindow.Level = .floating, shadow: Bool = true) {
+  /// The style must be right from the start. A window that gets its title bar later
+  /// draws its background over the content.
+  init(size: CGSize, style: NSWindow.StyleMask = .borderless, level: NSWindow.Level = .floating) {
     super.init(
-      contentRect: CGRect(origin: .zero, size: size),
-      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+      contentRect: CGRect(origin: .zero, size: size), styleMask: style.union(.nonactivatingPanel),
+      backing: .buffered, defer: false)
     self.level = level
-    isOpaque = false
-    backgroundColor = .clear
-    hasShadow = shadow
     hidesOnDeactivate = false
     isReleasedWhenClosed = false
     animationBehavior = .none
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+  }
+
+  /// A window that is only its content, with any shape.
+  convenience init(
+    _ content: some View, size: CGSize, level: NSWindow.Level = .floating, shadow: Bool = true
+  ) {
+    self.init(size: size, level: level)
+    isOpaque = false
+    backgroundColor = .clear
+    hasShadow = shadow
     let host = NSHostingView(rootView: content)
     // The window has a fixed size. Without this, the content could resize it.
     host.sizingOptions = []

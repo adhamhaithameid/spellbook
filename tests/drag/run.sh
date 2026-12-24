@@ -192,13 +192,15 @@ start "{$full,\"launcher\":\"cards\"}"
 sleep 2
 photo cards
 "$screen" list Spellbook
-sample "$running" 1 -file "$out/library-sample.txt" >/dev/null 2>&1 || true
-sed -n '/Call graph/,/^$/p' "$out/library-sample.txt" | head -45
 # The only skill is the middle card of the left hand: a quarter into the space between the sidebar
 # and the details.
 read -r x y w h <<<"$(window Spellbook)"
+card="$((x + 190 + (w - 480) / 4 + 6)) $((y + 52 + (h - 112) / 2))"
 # shellcheck disable=SC2086
-"$screen" drag $((x + 190 + (w - 480) / 4 + 6)) $((y + 52 + (h - 112) / 2)) $receiver
+value=$("$screen" light "$out/cards.jpg" $card)
+if [[ $value -lt 200 ]]; then ok "the 3D cards are on the screen: brightness $value"; else fail "the library is blank: brightness $value"; fi
+# shellcheck disable=SC2086
+"$screen" drag $card $receiver
 check "a skill from the left hand is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
 
 rows=$(sql "SELECT count(*) FROM casts WHERE method = 'drag'")

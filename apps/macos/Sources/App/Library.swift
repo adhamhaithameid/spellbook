@@ -458,13 +458,9 @@ final class LibraryWindow {
     let host = NSHostingController(rootView: LibraryView(state: state, settings: settings))
     host.sceneBridgingOptions = [.toolbars, .title]
     host.sizingOptions = []
-    panel = SpellPanel(EmptyView(), size: LibraryView.size)
-    panel.styleMask = [
-      .titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel,
-    ]
+    panel = SpellPanel(
+      size: LibraryView.size, style: [.titled, .closable, .resizable, .fullSizeContentView])
     panel.title = "Spellbook library"
-    panel.isOpaque = true
-    panel.backgroundColor = .windowBackgroundColor
     panel.contentViewController = host
     panel.setContentSize(LibraryView.size)
     panel.contentMinSize = CGSize(width: 960, height: 560)
