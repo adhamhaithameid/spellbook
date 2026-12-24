@@ -541,7 +541,7 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-49 | Dock: prompts, search, skills. It shows always or only over chosen apps. The right edge is the default                                                               | **DECIDED**                    | Owner decision. Agent chose the edge: agents have their text box at the bottom.                                          |
 | D-50 | Notch: it opens on hover into prompts and skills with a search field. A screen without a notch gets a small black tab                                                | **DECIDED**                    | Owner decision. Agent added the tab.                                                                                     |
 | D-51 | A launcher that opens with the keyboard does not animate. The pointer must move before it selects something                                                          | **DECIDED**                    | Agent decision: people open it many times each day.                                                                      |
-| D-52 | A window becomes invisible when a dragged card leaves it, so it never hides the target                                                                               | **DECIDED**                    | Agent decision.                                                                                                          |
+| D-52 | A window becomes invisible when a drag starts, so it never hides the target                                                                                          | **DECIDED**                    | Agent decision.                                                                                                          |
 
 ---
 
