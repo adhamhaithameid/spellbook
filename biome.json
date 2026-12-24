@@ -1,7 +1,7 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!.beads", "!**/gen", "!**/icons", "!**/bindings.ts"]
+    "includes": ["**", "!.beads", "!**/gen"]
   },
   "formatter": { "indentStyle": "space" }
 }

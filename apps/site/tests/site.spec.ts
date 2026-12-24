@@ -263,7 +263,9 @@ for (const [line, userAgent] of Object.entries(AGENTS))
       await expect(page.locator("#os")).toContainText(line);
       if (!line.includes("Mac"))
         await expect(page.locator("#os")).toContainText("only for macOS today");
-      await expect(page.getByText("pnpm build", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("apps/macos/Scripts/build.sh release", { exact: true }),
+      ).toBeVisible();
     });
   });
 

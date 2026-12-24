@@ -1,0 +1,3 @@
+import SpellbookApp
+
+AppDelegate.run()

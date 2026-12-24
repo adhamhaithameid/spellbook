@@ -22,3 +22,6 @@ test-results/
 playwright-report/
 apps/site/.taste-skill/*
 !apps/site/.taste-skill/waivers.json
+apps/macos/Generated/
+apps/macos/.build/
+apps/macos/build/

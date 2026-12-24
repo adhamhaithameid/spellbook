@@ -1,0 +1,204 @@
+import AppKit
+import SpellbookEngine
+import Spells
+import SwiftUI
+import Testing
+
+@testable import SpellbookApp
+
+/// An app on its own home folder, with its own clipboard and no window.
+struct Bench {
+  let book: Book
+  let caster: Caster
+  let home: URL
+
+  init(
+    skills: [(String, String)] = [
+      ("tdd", "Test first, then code."), ("frontend-design", "Build interfaces."),
+    ]
+  ) throws {
+    home = .temporaryDirectory.appending(path: "spellbook-\(UUID().uuidString)")
+    for (name, text) in skills {
+      let folder = home.appending(path: ".agents/skills/\(name)")
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try "---\ndescription: \(text)\n---\n# \(name)\nRead **this**."
+        .write(to: folder.appending(path: "SKILL.md"), atomically: true, encoding: .utf8)
+    }
+    book = try Book(home: home, data: home.appending(path: "data"))
+    caster = Caster(book)
+    Caster.board = NSPasteboard(name: .init("spellbook-test"))
+    book.save { $0.sound = false }
+  }
+
+  func prompt(_ title: String, _ body: String, category: String = "") throws -> String {
+    try #require(
+      book.change {
+        try $0.savePrompt(prompt: Prompt(id: "", title: title, body: body, category: category))
+      })
+  }
+  func key(_ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+        context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
+        keyCode: code))
+  }
+}
+
+@Suite(.serialized)
+struct PickerTests {
+  @Test func `a new person sees cards to try, then the last five casts`() throws {
+    let bench = try Bench()
+    let picker = CardPicker(bench.book, bench.caster)
+    picker.open(keyboard: true)
+    #expect(picker.heading == "Try one of these")
+    #expect(picker.columns[0].count == 5)
+    for i in 0..<7 {
+      let id = try bench.prompt("Prompt \(i)", "text \(i)")
+      bench.book.record([id], app: "", method: "copy")
+    }
+    picker.open(keyboard: true)
+    #expect(picker.heading == "History")
+    #expect(picker.columns[0].map(\.title) == (2..<7).reversed().map { "Prompt \($0)" })
+  }
+
+  @Test func `the keys move, change the list, copy and close`() throws {
+    let bench = try Bench()
+    let picker = CardPicker(bench.book, bench.caster)
+    var closed = 0
+    picker.close = { closed += 1 }
+    picker.open(keyboard: true)
+    #expect(picker.key(try bench.key(Key.tab)))
+    #expect(picker.side == .prompts)
+    #expect(picker.key(try bench.key(Key.tab)))
+    #expect(picker.side == .skills)
+    #expect(picker.columns[0].map(\.title) == ["frontend-design", "tdd"])
+    _ = picker.key(try bench.key(Key.down))
+    _ = picker.key(try bench.key(Key.down))
+    #expect(picker.selected?.title == "tdd")
+    _ = picker.key(try bench.key(36))
+    #expect(Caster.board.string(forType: .string) == "Use the tdd skill.")
+    #expect(picker.copied == "skill:tdd")
+    #expect(bench.book.history(1).first?.id == "skill:tdd")
+    // Escape goes back one step at a time.
+    picker.query = "x"
+    _ = picker.key(try bench.key(Key.escape))
+    #expect(picker.query.isEmpty && picker.side == .skills && closed == 0)
+    _ = picker.key(try bench.key(Key.escape))
+    #expect(picker.side == nil && closed == 0)
+    _ = picker.key(try bench.key(Key.escape))
+    #expect(closed == 1)
+  }
+
+  @Test func `blanks are filled before a copy and kept for the next time`() throws {
+    let bench = try Bench()
+    let id = try bench.prompt("Look", "Look at {{file}}.")
+    let picker = CardPicker(bench.book, bench.caster)
+    picker.open(keyboard: true)
+    let card = try #require(bench.book.card(id))
+    picker.choose(card)
+    #expect(picker.filling?.id == id)
+    #expect(picker.copied == nil)
+    #expect(!bench.caster.copy([id]))
+    bench.book.values["file"] = "main.rs"
+    picker.choose(card)
+    #expect(Caster.board.string(forType: .string) == "Look at main.rs.")
+    bench.book.values = [:]
+    #expect(bench.book.missing([id]).isEmpty)
+  }
+
+  @Test func `the notch searches both halves and Tab changes the half`() throws {
+    let bench = try Bench()
+    let picker = CardPicker(bench.book, bench.caster, split: true)
+    picker.open(keyboard: true)
+    #expect(picker.columns.count == 2)
+    #expect(picker.columns[0].allSatisfy { $0.side == .prompts })
+    #expect(picker.columns[1].allSatisfy { $0.side == .skills })
+    _ = picker.key(try bench.key(Key.tab))
+    #expect(picker.selected?.side == .skills)
+    picker.query = "tdd"
+    // The only match is on the right, so it is selected there.
+    #expect(picker.selected?.title == "tdd")
+    picker.query = "no such card"
+    #expect(picker.selected == nil)
+    _ = picker.key(try bench.key(Key.down))
+    _ = picker.key(try bench.key(36))
+  }
+
+  @Test func `a missing combo card is an error in words`() throws {
+    let bench = try Bench()
+    #expect(!bench.caster.copy(["combo:gone"]))
+    #expect(bench.book.message == "The cards in this combo no longer exist.")
+  }
+}
+
+struct RuleTests {
+  @Test(arguments: [("Alt+Space", "⌥ Space"), ("Control+Shift+KeyK", "⌃ ⇧ K"), ("Super+Digit1", "⌘ 1")])
+  func `a hotkey reads as macOS writes it`(stored: String, shown: String) throws {
+    let shortcut = try #require(Shortcut(stored))
+    #expect(shortcut.symbols == shown)
+    #expect(shortcut.stored == stored)
+  }
+
+  @Test func `a hotkey needs a modifier that typing does not use`() throws {
+    let bench = try Bench()
+    #expect(Shortcut(try bench.key(49)) == nil)
+    #expect(Shortcut(try bench.key(49, .shift)) == nil)
+    #expect(Shortcut(try bench.key(49, .option))?.stored == "Alt+Space")
+    #expect(Shortcut("Alt+Nothing") == nil)
+  }
+
+  @Test func `the dock shows over the chosen apps or always`() throws {
+    var settings = try Bench().book.settings
+    #expect(Dock.belongs("com.apple.Terminal", to: settings))
+    #expect(!Dock.belongs("com.apple.finder", to: settings))
+    #expect(!Dock.belongs(nil, to: settings))
+    settings.dockShows = .always
+    #expect(Dock.belongs("com.apple.finder", to: settings))
+  }
+
+  @Test(arguments: [SpellbookEngine.Edge.left, .right, .bottom])
+  func `the dock and its list stay on the screen`(edge: SpellbookEngine.Edge) {
+    let area = CGRect(x: -1280, y: 60, width: 1280, height: 700)
+    let (bar, list) = Dock.frames(edge, area)
+    #expect(area.contains(bar) && area.contains(list))
+    #expect(!bar.intersects(list))
+  }
+
+  @Test func `ages are short`() throws {
+    let bench = try Bench()
+    var card = try #require(bench.book.card("skill:tdd"))
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    #expect(card.age(now: now) == "")
+    card.usedAt = 1_000_000 - 20
+    #expect(card.age(now: now) == "Just now")
+    card.usedAt = 1_000_000 - 7200
+    #expect(card.age(now: now).contains("2"))
+  }
+
+  @Test(arguments: [820.0, 1040, 1800])
+  func `both hands fit without crossing the middle`(width: Double) throws {
+    let bench = try Bench()
+    let cards = Array(bench.book.search("").prefix(5))
+    let area = CGSize(width: width - 480, height: 460)
+    let left = HandsView.layout(cards, .skills, area), right = HandsView.layout(cards, .prompts, area)
+    #expect(left.allSatisfy { $0.box.minX >= 0 && $0.box.maxX <= area.width / 2 + 1 })
+    #expect(right.allSatisfy { $0.box.minX >= area.width / 2 - 1 && $0.box.maxX <= area.width })
+  }
+
+  @Test func `a prompt file comes back once`() throws {
+    let bench = try Bench()
+    let file = bench.home.appending(path: "prompts.json")
+    try bench.book.engine.exportPrompts().write(to: file, atomically: true, encoding: .utf8)
+    TextSettings.load(file, bench.book)
+    #expect(bench.book.message == "0 new prompts. 8 already here.")
+    try "hello".write(to: file, atomically: true, encoding: .utf8)
+    TextSettings.load(file, bench.book)
+    #expect(bench.book.message.hasPrefix("This is not a Spellbook prompt file"))
+  }
+
+  @Test func `skill text keeps its lines and opens no links`() {
+    let text = DetailsView.markdown("# A\n\n**b** [c](https://example.com)")
+    #expect(String(text.characters) == "# A\n\nb c")
+  }
+}

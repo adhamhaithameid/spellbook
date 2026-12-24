@@ -1,5 +1,6 @@
 #!/bin/bash
-# Casts cards into real apps with the real mouse. It takes over the screen, so it runs in CI.
+# Uses each launcher with the real mouse and keyboard, and casts cards into real apps.
+# It takes over the screen, so it runs in CI.
 # On your own Mac: SPELLBOOK_USE_SCREEN=1 tests/drag/run.sh
 set -euo pipefail
 if [[ -z ${CI:-} && -z ${SPELLBOOK_USE_SCREEN:-} ]]; then
@@ -7,157 +8,212 @@ if [[ -z ${CI:-} && -z ${SPELLBOOK_USE_SCREEN:-} ]]; then
   exit 2
 fi
 cd "$(dirname "$0")"
-app=$PWD/../../apps/desktop/src-tauri/target/debug/spellbook
+app=$PWD/../../apps/macos/build/Spellbook.app/Contents/MacOS/Spellbook
 work=$(mktemp -d)
 out=${DRAG_OUTPUT:-$work}
 mkdir -p "$out"
+failed=0
 
+photo() { screencapture -x -t jpg "$out/$1.jpg" || true; }
 finish() {
-  screencapture -x -t jpg "$out/last.jpg" || true
+  photo last
   # shellcheck disable=SC2046
   kill $(jobs -p) 2>/dev/null || true
+  cat "$work/app.log" "$work/receiver.log" 2>/dev/null || true
 }
 trap finish EXIT
+ok() { echo "ok    $1"; }
+fail() {
+  echo "FAIL  $1"
+  failed=1
+  photo "fail-$RANDOM"
+}
 
 swiftc drag.swift -o "$work/screen"
 swiftc receiver.swift -o "$work/receiver"
+screen=$work/screen
 
 export SPELLBOOK_HOME=$work/home
 mkdir -p "$SPELLBOOK_HOME/.agents/skills/tdd"
 printf -- '---\nname: tdd\ndescription: Test first\n---\n' >"$SPELLBOOK_HOME/.agents/skills/tdd/SKILL.md"
+db=$SPELLBOOK_HOME/spellbook/spellbook.db
 
 "$work/receiver" "$work/receiver.txt" >"$work/receiver.log" &
-printf '#!/bin/bash\nprintf "\\e[3;760;500t\\e[8;12;60t"\nexec python3 "%s/terminal.py" "%s/terminal.txt"\n' \
+printf '#!/bin/bash\nprintf "\\e[3;440;60t\\e[8;12;60t"\nexec python3 "%s/terminal.py" "%s/terminal.txt"\n' \
   "$PWD" "$work" >"$work/terminal.command"
 chmod +x "$work/terminal.command"
 open -a Terminal "$work/terminal.command"
 
-"$app" >"$work/app.log" 2>&1 &
-db=$SPELLBOOK_HOME/spellbook/spellbook.db
-for _ in {1..60}; do
-  [[ -f $db ]] && break
-  sleep 0.5
-done
-sleep 8
-# The CI Mac asks for reduced motion, and then a drop shows only one soft circle.
-sqlite3 -cmd ".timeout 5000" "$db" "
-  INSERT OR REPLACE INTO settings (id, json) VALUES (1, '{\"motion\":\"full\"}');
-  INSERT INTO prompts (id, title, body, category) VALUES ('multi', 'Multi', 'one' || char(10) || 'two — café ✓', '');
-  INSERT INTO favourites VALUES ('prompt:multi'), ('skill:tdd');"
-
+# window <app> [width height]: waits for a window and prints its place.
 window() {
-  for _ in {1..40}; do
-    "$work/screen" window "$1" && return
-    sleep 0.5
+  for _ in {1..24}; do
+    "$screen" window "$@" && return
+    sleep 0.25
   done
-  echo "No window: $1" >&2
+  echo "No window: $*" >&2
+  "$screen" list "$1" >&2 || true
   return 1
 }
-receiver_window=$(window receiver)
-terminal_window=$(window Terminal)
-read -r x y _ _ <<<"$receiver_window"
-# The panel covers the left part of this window.
-receiver="$((x + 310)) $((y + 150))"
-read -r x y w h <<<"$terminal_window"
-terminal="$((x + w / 2)) $((y + h / 2))"
-
-failed=0
-casts=0
-now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
-
-# Photos of the first cast: the card over the target, then the spell after the drop.
-# A slow machine needs a second for one photo, so each photo gets its own process.
-film() {
-  local cast=$1 start i
-  start=$(now)
-  for i in $(seq 1 18); do
-    sleep 0.3
-    [[ $cast == 1 ]] && (
-      screencapture -x -t jpg "$out/film-$(printf %02d "$i").jpg"
-      echo "photo $i: asked at $(perl -e "printf '%.1f', $i * 0.3") s, ready at $(perl -e "printf '%.1f', $(now) - $start") s" >>"$work/film.log"
-    ) &
+gone() {
+  for _ in {1..12}; do
+    "$screen" window "$@" >/dev/null || return 0
+    sleep 0.25
   done
-  wait
+  return 1
+}
+sql() { sqlite3 -cmd ".timeout 5000" "$db" "$1"; }
+
+# start <settings json>: starts the app again with these settings.
+running=""
+start() {
+  [[ -n $running ]] && { kill "$running"; wait "$running" 2>/dev/null || true; }
+  [[ -f $db ]] && sql "INSERT OR REPLACE INTO settings (id, json) VALUES (1, '$1');"
+  # The pointer waits in a corner, so that it opens nothing.
+  "$screen" move 30 700
+  "$app" >>"$work/app.log" 2>&1 &
+  running=$!
+  sleep 3
 }
 
-# Where the test cards lie in the panel: the first prompt and the only skill.
-places=("" "472 460" "215 460")
+start '{}'
+[[ -f $db ]] || { fail "the app made no database"; exit 1; }
+# The CI Mac asks for reduced motion, and then a drop shows only one soft circle.
+full='"motion":"full"'
+sql "INSERT INTO prompts (id, title, body, category) VALUES ('multi', 'Multi', 'one' || char(10) || 'two — café ✓', '');
+  INSERT INTO favourites VALUES ('prompt:multi'), ('skill:tdd');
+  INSERT INTO casts (card, target, method) VALUES ('skill:tdd', '', 'copy'), ('prompt:multi', '', 'copy');"
 
-# cast <card number> <points>: opens the panel at the left edge and drags one card.
-cast() {
-  local card=$1 panel card_x card_y
-  shift
-  "$work/screen" move 100 450
-  "$app" >/dev/null 2>&1 || true
-  sleep 2
-  panel=$(window spellbook)
-  read -r x y _ _ <<<"$panel"
-  read -r card_x card_y <<<"${places[$card]}"
-  # The panel follows the pointer. If it did not move, it did not open again.
-  if [[ $x -gt 12 || $y -lt 60 ]]; then echo "FAIL  the panel did not open at the pointer: $panel"; failed=1; fi
-  screencapture -x -t jpg "$out/panel-$card.jpg" || true
-  casts=$((casts + 1))
-  film "$casts" &
-  local filming=$!
-  "$work/screen" drag $((x + card_x)) $((y + card_y)) "$@"
-  wait "$filming"
-}
+read -r x y _ _ <<<"$(window receiver)"
+receiver="$((x + 200)) $((y + 150))"
+light="$((x + 200)) $((y + 260))"
+read -r x y w h <<<"$(window Terminal)"
+terminal="$((x + w / 2)) $((y + h / 2))"
+one_line="b'one two \\xe2\\x80\\x94 caf\\xc3\\xa9 \\xe2\\x9c\\x93'"
 
 check() {
   local actual
   actual=$(cat "$2" 2>/dev/null || true)
-  if [[ $actual == "$3" ]]; then
-    echo "ok    $1"
-  else
-    echo "FAIL  $1: got [$actual], expected [$3]"
-    failed=1
-    screencapture -x -t jpg "$out/fail-$RANDOM.jpg" || true
-  fi
+  if [[ $actual == "$3" ]]; then ok "$1"; else fail "$1: got [$actual], expected [$3]"; fi
   : >"$2"
 }
-
-one_line="b'one two \\xe2\\x80\\x94 caf\\xc3\\xa9 \\xe2\\x9c\\x93'"
-# shellcheck disable=SC2086
-{
-  cast 1 $receiver
-  check "prompt keeps its line break in a text view" "$work/receiver.txt" $'one\ntwo — café ✓'
-  cast 1 $receiver
-  check "the same prompt lands again" "$work/receiver.txt" $'one\ntwo — café ✓'
-  cast 1 $terminal
-  check "prompt is one line in a terminal" "$work/terminal.txt" "$one_line"
-  cast 1 $receiver $terminal
-  check "text changes when the card crosses another app" "$work/terminal.txt" "$one_line"
-  cast 2 $receiver $terminal
-  check "skill is a command in a terminal" "$work/terminal.txt" "b'/tdd '"
-  cast 2 $terminal $receiver
-  check "skill is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
+# film <name>: a photo every 0.3 seconds. A slow machine needs a second for one photo.
+film() {
+  for i in $(seq 1 16); do
+    sleep 0.3
+    photo "$1-$(printf %02d "$i")" &
+  done
+  wait
 }
 
-rows=$(sqlite3 "$db" "SELECT count(*) FROM casts WHERE method = 'drag'")
-if [[ $rows != 6 ]]; then
-  echo "FAIL  expected 6 recorded casts, got $rows"
-  failed=1
-fi
-cat "$work/app.log" "$work/receiver.log"
+echo "== Window"
+start "{$full,\"launcher\":\"window\"}"
+read -r x y _ _ <<<"$(window Spellbook 640 444)"
+photo window
+film cast &
+filming=$!
+# The first row of the history is the newest cast.
+# shellcheck disable=SC2086
+"$screen" drag $((x + 200)) $((y + 163)) $receiver
+wait "$filming"
+check "a prompt from the history keeps its line break in a text view" "$work/receiver.txt" $'one\ntwo — café ✓'
+if gone Spellbook 640 444; then ok "the window closes after a cast"; else fail "the window stayed open"; fi
+"$screen" key 49 option
+read -r x y _ _ <<<"$(window Spellbook 640 444)" && ok "the hotkey opens the window"
+# Point at Skills to open its list.
+"$screen" move $((x + 470)) $((y + 84))
+sleep 0.6
+photo window-skills
+# shellcheck disable=SC2086
+"$screen" drag $((x + 200)) $((y + 163)) $receiver $terminal
+check "a skill is a command in a terminal" "$work/terminal.txt" "b'/tdd '"
+printf '' | pbcopy
+"$screen" key 49 option
+window Spellbook 640 444 >/dev/null
+sleep 0.3
+"$screen" type multi
+sleep 0.4
+photo window-search
+"$screen" key 36
+sleep 0.3
+if [[ $(pbpaste) == $'one\ntwo — café ✓' ]]; then ok "typing and Return copy a card"; else fail "the clipboard has [$(pbpaste)]"; fi
+gone Spellbook 640 444 || fail "the window stayed open after a copy"
+"$screen" key 49 option
+window Spellbook 640 444 >/dev/null
+"$screen" key 53
+if gone Spellbook 640 444; then ok "Escape closes the window"; else fail "Escape did nothing"; fi
+
+echo "== Dock"
+start "{$full,\"launcher\":\"dock\",\"dock_shows\":\"always\"}"
+# The start opens the search next to the dock.
+window Spellbook 360 392 >/dev/null
+photo dock-search
+"$screen" key 53
+gone Spellbook 360 392 || fail "the list stayed open"
+read -r x y _ _ <<<"$(window Spellbook 56 160)" && ok "the dock stays on the screen"
+"$screen" move $((x + 28)) $((y + 32))
+read -r lx ly _ _ <<<"$(window Spellbook 360 392)" && ok "pointing at Prompts opens the list"
+sleep 0.4
+photo dock
+# shellcheck disable=SC2086
+"$screen" drag $((lx + 150)) $((ly + 65)) $terminal
+check "a prompt from the dock is one line in a terminal" "$work/terminal.txt" "$one_line"
+"$screen" move $((x + 28)) $((y + 128))
+window Spellbook 360 392 >/dev/null
+"$screen" move 400 700
+if gone Spellbook 360 392; then ok "the list closes when the pointer leaves"; else fail "the list stayed open"; fi
+start "{$full,\"launcher\":\"dock\",\"dock_shows\":\"apps\",\"dock_apps\":[\"com.apple.Terminal\"]}"
+"$screen" key 53
+osascript -e 'tell application "Finder" to activate' || true
+open -a Finder
+if gone Spellbook 56 160; then ok "the dock hides over other apps"; else fail "the dock shows over Finder"; fi
+open -a Terminal
+window Spellbook 56 160 >/dev/null && ok "the dock shows over a chosen app"
+
+echo "== Notch"
+start "{$full,\"launcher\":\"notch\"}"
+"$screen" key 53
+gone Spellbook 720 412 || fail "the notch stayed open"
+width=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.width')
+"$screen" move $((width / 2)) 8
+read -r x y _ _ <<<"$(window Spellbook 720 412)" && ok "pointing at the notch opens it"
+sleep 0.7
+photo notch
+# The right half holds the skills. The first row is below the search field.
+# shellcheck disable=SC2086
+"$screen" drag $((x + 480)) $((y + 122)) $receiver
+check "a skill from the notch is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
+"$screen" move $((width / 2)) 8
+window Spellbook 720 412 >/dev/null
+"$screen" move 400 760
+if gone Spellbook 720 412; then ok "the notch closes when the pointer leaves"; else fail "the notch stayed open"; fi
+
+echo "== Cards"
+start "{$full,\"launcher\":\"cards\"}"
+sleep 2
+photo cards
+"$screen" list Spellbook
+# The only skill is the middle card of the left hand: a quarter into the space between the sidebar
+# and the details.
+read -r x y w h <<<"$(window Spellbook)"
+card="$((x + 190 + (w - 480) / 4 + 6)) $((y + 52 + (h - 112) / 2))"
+# shellcheck disable=SC2086
+value=$("$screen" light "$out/cards.jpg" $card)
+if [[ $value -lt 200 ]]; then ok "the 3D cards are on the screen: brightness $value"; else fail "the library is blank: brightness $value"; fi
+# shellcheck disable=SC2086
+"$screen" drag $card $receiver
+check "a skill from the left hand is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
+
+rows=$(sql "SELECT count(*) FROM casts WHERE method = 'drag'")
+if [[ $rows == 5 ]]; then ok "each cast is counted once"; else fail "expected 5 counted casts, got $rows"; fi
+
 # The spell makes the white window behind it darker, so that the light shows.
-read -r x y _ _ <<<"$receiver_window"
 darkest=255
-for photo in "$out"/film-*.jpg; do
-  light=$("$work/screen" light "$photo" $((x + 200)) $((y + 260)))
-  echo "$(basename "$photo"): brightness $light"
-  # The drop is after 1.5 seconds. Before it, the panel covers this place.
-  [[ $photo > "$out/film-05.jpg" && $light -lt $darkest ]] && darkest=$light
-  sips -Z 900 "$photo" >/dev/null
+for picture in "$out"/cast-*.jpg; do
+  # shellcheck disable=SC2086
+  value=$("$screen" light "$picture" $light)
+  echo "$(basename "$picture"): brightness $value"
+  [[ $value -lt $darkest ]] && darkest=$value
 done
-sort -V "$work/film.log"
-if [[ $darkest -gt 215 ]]; then
-  echo "FAIL  the spell is not on the screen: brightness $darkest"
-  failed=1
-else
-  echo "ok    the spell is on the screen: brightness $darkest"
-fi
-if ! grep -q "3D cards: [1-9]" "$work/app.log" || ! grep -q "spell: [1-9]" "$work/app.log"; then
-  echo "FAIL  the 3D cards or the spells did not run"
-  failed=1
-fi
+if [[ $darkest -gt 215 ]]; then fail "the spell is not on the screen: brightness $darkest"; else ok "the spell is on the screen: brightness $darkest"; fi
+for picture in "$out"/*.jpg; do sips -Z 1100 "$picture" >/dev/null; done
 exit $failed

@@ -4,10 +4,11 @@
   "license": "MIT",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
-    "dev": "pnpm --filter @spellbook/desktop tauri dev",
-    "build": "pnpm --filter @spellbook/desktop tauri build",
-    "check": "biome check . && pnpm --filter @spellbook/desktop build && pnpm --filter @spellbook/desktop test",
-    "check:rust": "cd apps/desktop/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
+    "dev": "apps/macos/Scripts/build.sh debug && open apps/macos/build/Spellbook.app",
+    "build": "apps/macos/Scripts/build.sh release",
+    "check": "biome check . && pnpm --filter @spellbook/cards exec tsc --noEmit && pnpm --filter @spellbook/site build",
+    "check:rust": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
+    "check:macos": "apps/macos/Scripts/engine.sh && cd apps/macos && swift format lint --strict -r Sources Tests Package.swift && swift test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11"

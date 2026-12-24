@@ -1,6 +1,3 @@
 packages:
   - "apps/*"
   - "packages/*"
-allowBuilds:
-  edgedriver: false
-  geckodriver: false

@@ -10,40 +10,34 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    # The virtual display of newer images does not show WebGL, not even one plain square.
-    # On macos-15 it does, so the screenshots can prove the 3D cards and spells.
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm check:rust
-      - name: Generated types are current
-        run: git diff --exit-code
+      - name: Check the engine
+        run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
       - name: Install a real skill from skills.sh
         run: cargo test -- --ignored
-        working-directory: apps/desktop/src-tauri
-      - run: pnpm --filter @spellbook/desktop test:e2e
-      - name: Cast into real apps
-        run: |
-          pnpm --filter @spellbook/desktop tauri build --debug --no-bundle
-          tests/drag/run.sh
+      - name: Build the app
+        run: apps/macos/Scripts/build.sh debug
+      - name: Check the format
+        working-directory: apps/macos
+        run: swift format lint --strict -r Sources Tests Package.swift
+      - name: Test the app without a window
+        working-directory: apps/macos
+        run: mkdir -p "$PICTURES" && swift test
         env:
-          DRAG_OUTPUT: ${{ runner.temp }}/drag
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: Use each launcher and cast into real apps
+        run: tests/drag/run.sh
+        env:
+          DRAG_OUTPUT: ${{ runner.temp }}/pictures
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: drag-screenshots
-          path: ${{ runner.temp }}/drag
+          name: pictures
+          path: ${{ runner.temp }}/pictures
   site:
     # The website is for every system, so it does not need a Mac.
     runs-on: ubuntu-latest
@@ -56,7 +50,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @spellbook/site build
+      - run: pnpm check
       - run: pnpm --filter @spellbook/site exec playwright install --with-deps chromium webkit firefox
       # Firefox draws 3D only with a screen, and this one is virtual.
       - run: xvfb-run -a pnpm --filter @spellbook/site test

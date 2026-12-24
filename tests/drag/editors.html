@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>drop targets</title>
-<textarea id="a" style="width:360px;height:120px"></textarea>
-<div id="b" contenteditable style="width:360px;height:120px;border:1px solid"></div>
-<script>for (const el of [a, b]) el.addEventListener("input", (e) => (document.title = `${el.id}:${e.inputType}:${JSON.stringify(el.value ?? el.innerText)}`));</script>
