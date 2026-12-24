@@ -86,6 +86,7 @@ sql "INSERT INTO prompts (id, title, body, category) VALUES ('multi', 'Multi', '
 read -r x y _ _ <<<"$(window receiver)"
 receiver="$((x + 200)) $((y + 150))"
 light="$((x + 200)) $((y + 260))"
+title_bar="$((x + 300)) $((y + 14))"
 read -r x y w h <<<"$(window Terminal)"
 terminal="$((x + w / 2)) $((y + h / 2))"
 one_line="b'one two \\xe2\\x80\\x94 caf\\xc3\\xa9 \\xe2\\x9c\\x93'"
@@ -144,12 +145,17 @@ if gone Spellbook 640 444; then ok "Escape closes the window"; else fail "Escape
 
 "$screen" key 49 option
 read -r x y _ _ <<<"$(window Spellbook 640 444)"
-# Nothing takes a card in the empty right corner of the desktop.
-"$screen" drag $((x + 200)) $((y + 163)) 1000 600
+# A title bar takes no text. The desktop does: Finder makes a text clipping from it.
+# shellcheck disable=SC2086
+"$screen" drag $((x + 200)) $((y + 163)) $title_bar
 sleep 1.2
-if window Spellbook 640 444 >/dev/null; then ok "the window comes back after a cancelled drag"; else fail "the window is gone"; fi
-"$screen" key 53
-if gone Spellbook 640 444; then ok "the window has the keyboard after a cancelled drag"; else fail "Escape did nothing after a cancelled drag"; fi
+if window Spellbook 640 444 >/dev/null; then
+  ok "the window comes back after a cancelled drag"
+  "$screen" key 53
+  if gone Spellbook 640 444; then ok "the window has the keyboard after a cancelled drag"; else fail "Escape did nothing after a cancelled drag"; fi
+else
+  fail "the window is gone after a cancelled drag"
+fi
 for _ in {1..20}; do "$screen" key 49 option; done
 sleep 0.5
 if gone Spellbook 640 444; then ok "20 fast hotkeys end with a closed window"; else fail "the window is open after 20 hotkeys"; fi

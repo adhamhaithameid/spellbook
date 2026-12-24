@@ -77,7 +77,8 @@ if args[1] == "key" || args[1] == "type" {
 }
 
 let v = args.dropFirst(2).compactMap(Double.init)
-let points = stride(from: 0, to: v.count, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) }
+// `shake` has one more number after its points.
+let points = stride(from: 0, to: v.count - 1, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) }
 if args[1] == "shake" {
   for i in 0..<Int(v[4]) {
     let p = points[i % 2]
