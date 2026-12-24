@@ -62,6 +62,7 @@ public final class Stage: Scene {
   private var cache: [String: CardModel] = [:]
   private var hovered: String?
   private var pressed: String?
+  private var focused: String?
   private var pointer: CGPoint?
   private var energy = Spring()
   private var spell = (x: Float(0), y: Float(0), time: Float(99))
@@ -105,6 +106,16 @@ public final class Stage: Scene {
   public func press(_ id: String?) {
     pressed = id
     wake()
+  }
+
+  /// Draws the focus ring on this card, with the same angle as the card.
+  public func focus(_ id: String?) {
+    focused = id
+    wake()
+  }
+  /// Takes the ring away, if the focus did not go to another card already.
+  public func unfocus(_ id: String) {
+    if focused == id { focus(nil) }
   }
 
   /// The system drags a picture of these cards now, so the cards are away.
@@ -200,6 +211,7 @@ public final class Stage: Scene {
       }
     }
     light(dt)
+    world.focus = focused.flatMap { actors[$0]?.model }.map { ($0, Self.accent) }
     return waiting || (!reduced && !actors.isEmpty)
   }
 
@@ -282,6 +294,11 @@ public final class Stage: Scene {
         strong: at === over)
     }
     nextSpark = time + (over == nil ? 0.16 : 0.03)
+  }
+
+  private static var accent: Vec3 {
+    guard let color = NSColor.controlAccentColor.usingColorSpace(.sRGB) else { return Vec3(0, 0.48, 1) }
+    return Vec3(Float(color.redComponent), Float(color.greenComponent), Float(color.blueComponent))
   }
 
   // MARK: Pictures

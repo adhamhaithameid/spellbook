@@ -542,6 +542,8 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-50 | Notch: it opens on hover into prompts and skills with a search field. A screen without a notch gets a small black tab                                                | **DECIDED**                    | Owner decision. Agent added the tab.                                                                                     |
 | D-51 | A launcher that opens with the keyboard does not animate. The pointer must move before it selects something                                                          | **DECIDED**                    | Agent decision: people open it many times each day.                                                                      |
 | D-52 | A window becomes invisible when a drag starts, so it never hides the target                                                                                          | **DECIDED**                    | Agent decision.                                                                                                          |
+| D-53 | The library opens with the details closed, so that five card titles are readable in each hand. A click opens the details                                             | **DECIDED**                    | Agent decision.                                                                                                          |
+| D-54 | The component library for the native app is a page of test pictures (`Scripts/gallery.sh`). Changes D-22                                                             | **DECIDED**                    | Agent decision: Storybook shows web components only.                                                                     |
 
 ---
 

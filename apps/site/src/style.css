@@ -1025,6 +1025,22 @@ button.card {
 .facts {
   align-content: start;
 }
+/* Pages to read. The other pages give each part a full screen. */
+.reading main .section {
+  min-height: 0;
+  padding-block: 72px;
+}
+.reading main .section:first-child .head {
+  margin-bottom: 0;
+}
+.facts--wide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 32px 48px;
+}
+.facts--wide p {
+  max-width: 60ch;
+}
 .facts h3:not(:first-child) {
   margin-top: 32px;
 }

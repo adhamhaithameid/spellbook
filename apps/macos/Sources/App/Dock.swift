@@ -79,8 +79,9 @@ struct DockList: View {
           Text(picker.heading).font(.system(size: 12, weight: .semibold))
           Spacer()
           Text(picker.book.message).font(.system(size: 12)).lineLimit(1)
+          LauncherTools(picker: picker)
         }
-        .foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, 4)
+        .foregroundStyle(.secondary).padding(.leading, 10)
         PickerList(picker: picker, compact: state.item != .search)
       }
     }

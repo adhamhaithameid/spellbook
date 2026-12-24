@@ -4,6 +4,7 @@
 //   drag light <png> x y            prints the brightness of a screenshot at a point, 0 to 255
 //   drag move x y
 //   drag click x y
+//   drag shake x y x y <times>      moves between two points, faster than a window opens or closes
 //   drag key <code> [option] [command] [shift]
 //   drag type <text>
 //   drag drag x y [x y]... x y      stops for a moment at each point
@@ -76,7 +77,16 @@ if args[1] == "key" || args[1] == "type" {
 }
 
 let v = args.dropFirst(2).compactMap(Double.init)
-let points = stride(from: 0, to: v.count, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) }
+// `shake` has one more number after its points.
+let points = stride(from: 0, to: v.count - 1, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) }
+if args[1] == "shake" {
+  for i in 0..<Int(v[4]) {
+    let p = points[i % 2]
+    post(.mouseMoved, CGPoint(x: p.x - 3, y: p.y), 20_000)
+    post(.mouseMoved, p, 130_000)
+  }
+  exit(0)
+}
 // Two movements: a window reacts to a pointer that moves over it, not to one that jumps in.
 post(.mouseMoved, CGPoint(x: points[0].x - 3, y: points[0].y), 60_000)
 post(.mouseMoved, points[0], 200_000)

@@ -25,7 +25,7 @@ struct FloatingView: View {
     VStack(spacing: 8) {
       HStack(spacing: 6) {
         SearchField(picker: picker, size: 22)
-        ToolButton("Library", "rectangle.on.rectangle.angled") { picker.library(nil) }
+        LauncherTools(picker: picker)
       }
       .padding(.leading, 10)
       .frame(height: 44)

@@ -1,7 +1,12 @@
 import { createRequire } from "node:module";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-const PAGES = ["/index.html", "/install.html"];
+const PAGES = [
+  "/index.html",
+  "/install.html",
+  "/privacy.html",
+  "/changelog.html",
+];
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const CHANGE =
   "Review the current diff for the new login page.\n\nList real defects only, most serious first. For each one, give the file, the line, how it fails and the smallest fix. Say so if you find nothing.";

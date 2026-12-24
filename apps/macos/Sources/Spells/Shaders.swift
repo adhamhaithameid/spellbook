@@ -194,6 +194,14 @@ nonisolated let shaderSource = #"""
     return float4(mix(c, float3(1), band * 0.5) * light, 0.0);
   }
 
+  /// The focus ring: a band around the card, `state.x` away from it and `state.y` wide.
+  fragment float4 focusFragment(FlatPoint in [[stage_in]], constant Flat &flat [[buffer(2)]]) {
+    float d = edgeOf(in.at) - flat.state.x - flat.state.y * 0.5;
+    float aa = fwidth(d);
+    float alpha = 1.0 - smoothstep(flat.state.y * 0.5 - aa, flat.state.y * 0.5 + aa, abs(d));
+    return float4(flat.color.rgb, 1.0) * alpha;
+  }
+
   /// Fireworks need a dark sky, and the app behind the overlay can be white.
   fragment float4 shadeFragment(FlatPoint in [[stage_in]], constant Flat &flat [[buffer(2)]]) {
     float power = flat.state.y;

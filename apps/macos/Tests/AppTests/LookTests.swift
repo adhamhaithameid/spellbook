@@ -193,13 +193,13 @@ struct LookTests {
   @Test func `hands on the stage`() throws {
     let bench = try usual()
     let state = LibraryState(bench.book, bench.caster)
-    let size = CGSize(width: 600, height: 560)
+    let size = CGSize(width: 834, height: 560)
     let on =
       HandsView.layout(state.hand(.skills), .skills, size)
       + HandsView.layout(state.hand(.prompts), .prompts, size)
     state.stage.reduced = false
     state.stage.sync(on)
-    state.stage.hover(on[1].card.id, at: CGPoint(x: on[1].box.midX, y: on[1].box.minY + 30))
+    state.stage.focus(on[0].card.id)
     let image = try #require(state.stage.picture(size: size, after: 2))
     guard let folder = ProcessInfo.processInfo.environment["PICTURES"] else { return }
     try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?

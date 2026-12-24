@@ -176,14 +176,49 @@ struct RuleTests {
     #expect(card.age(now: now).contains("2"))
   }
 
-  @Test(arguments: [820.0, 1040, 1800])
-  func `both hands fit without crossing the middle`(width: Double) throws {
+  /// The space for the hands: the window without the sidebar, and without open details.
+  @Test(arguments: [1024.0, 1120, 1440, 2560])
+  func `both hands fit and show the start of each title`(window: Double) throws {
     let bench = try Bench()
     let cards = Array(bench.book.search("").prefix(5))
-    let area = CGSize(width: width - 480, height: 460)
+    let area = CGSize(width: window - 190, height: 600)
     let left = HandsView.layout(cards, .skills, area), right = HandsView.layout(cards, .prompts, area)
-    #expect(left.allSatisfy { $0.box.minX >= 0 && $0.box.maxX <= area.width / 2 + 1 })
-    #expect(right.allSatisfy { $0.box.minX >= area.width / 2 - 1 && $0.box.maxX <= area.width })
+    // A tilted card is wider than its box.
+    let tilt = left[0].box.height * 0.055
+    #expect(left.allSatisfy { $0.box.minX >= tilt && $0.box.maxX + tilt <= area.width / 2 })
+    #expect(right.allSatisfy { $0.box.minX - tilt >= area.width / 2 && $0.box.maxX + tilt <= area.width })
+    // Eight letters of the title need 0.55 of the width of a ticket.
+    for (a, b) in zip(left, left.dropFirst()) {
+      #expect(b.box.minX - a.box.minX >= a.box.width * 0.55)
+      #expect(a.box.width > 100)
+    }
+  }
+
+  @Test func `Command and comma opens Settings, a comma alone does not`() throws {
+    let bench = try Bench()
+    let picker = CardPicker(bench.book, bench.caster)
+    var opened = 0
+    picker.settings = { opened += 1 }
+    #expect(!picker.key(try bench.key(Key.comma)))
+    #expect(picker.key(try bench.key(Key.comma, .command)))
+    #expect(opened == 1)
+  }
+
+  @Test func `each Settings tab fits in its window`() throws {
+    let window = SettingsWindow(try Bench().book).window
+    let tabs = try #require(window.contentViewController as? NSTabViewController)
+    for index in tabs.tabViewItems.indices {
+      tabs.selectedTabViewItemIndex = index
+      window.layoutIfNeeded()
+      #expect(window.contentLayoutRect.width == 640, "\(tabs.tabViewItems[index].label)")
+      #expect(tabs.tabView.frame.width == 640)
+    }
+  }
+  @Test func `the login switch says what to do`() {
+    #expect(LoginToggle.note(.enabled).isEmpty)
+    #expect(LoginToggle.note(.notRegistered).isEmpty)
+    #expect(LoginToggle.note(.requiresApproval).contains("System Settings"))
+    #expect(LoginToggle.note(.notFound).contains("Applications"))
   }
 
   @Test func `a prompt file comes back once`() throws {

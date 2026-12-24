@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SpellbookEngine
 import Spells
 import SwiftUI
@@ -47,6 +48,7 @@ struct OpenSettings: View {
       }
       Section {
         LabeledContent("Hotkey") { HotkeyField(book: book) }
+        LoginToggle()
       } footer: {
         if !book.message.isEmpty {
           Text(book.message).font(.system(size: 12)).foregroundStyle(.secondary)
@@ -169,6 +171,43 @@ struct LauncherChoice: View {
         }
       }
     }
+  }
+}
+
+/// The system keeps this setting, because a person can also change it in System Settings.
+struct LoginToggle: View {
+  @State private var status = SMAppService.mainApp.status
+  @State private var problem = ""
+
+  var body: some View {
+    // Swift 6.3 crashes when `set` gets the method itself, so it gets a closure.
+    Toggle(
+      isOn: Binding(
+        get: { status == .enabled || status == .requiresApproval }, set: { on in change(on) })
+    ) {
+      Text("Open at login")
+      let note = problem.isEmpty ? Self.note(status) : problem
+      if !note.isEmpty { Text(note) }
+    }
+    if status == .requiresApproval {
+      Button("Open Login Items Settings…") { SMAppService.openSystemSettingsLoginItems() }
+    }
+  }
+
+  static func note(_ status: SMAppService.Status) -> String {
+    switch status {
+    case .requiresApproval: "Allow Spellbook in System Settings, General, Login Items."
+    case .notFound: "Move Spellbook to the Applications folder first."
+    default: ""
+    }
+  }
+
+  private func change(_ on: Bool) {
+    problem = ""
+    do {
+      if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    } catch { problem = error.localizedDescription }
+    status = SMAppService.mainApp.status
   }
 }
 
@@ -378,21 +417,35 @@ struct TextSettings: View {
     let panel = NSSavePanel()
     panel.nameFieldStringValue = "Spellbook prompts.json"
     panel.allowedContentTypes = [.json]
-    guard panel.runModal() == .OK, let url = panel.url else { return }
-    book.change("Your prompts are saved.") {
-      try $0.exportPrompts().write(to: url, atomically: true, encoding: .utf8)
+    let save = { (answer: NSApplication.ModalResponse) in
+      guard answer == .OK, let url = panel.url else { return }
+      book.change("Your prompts are saved.") {
+        try $0.exportPrompts().write(to: url, atomically: true, encoding: .utf8)
+      }
+    }
+    // A sheet stays with Settings. A window of its own could open behind another app.
+    if let window = NSApp.keyWindow {
+      panel.beginSheetModal(for: window) { save($0) }
+    } else {
+      panel.begin { save($0) }
     }
   }
 }
 
+/// A panel, because the system does not let an app from the background bring a normal window
+/// in front of the app that a person uses.
 final class SettingsWindow {
-  private let window: NSWindow
+  let window: SpellPanel
 
   init(_ book: Book) {
     let tabs = NSTabViewController()
     tabs.tabStyle = .toolbar
     func add(_ title: String, _ symbol: String, _ height: CGFloat, _ view: some View) {
-      let host = NSHostingController(rootView: view.frame(width: 640, height: height))
+      let size = CGSize(width: 640, height: height)
+      let host = NSHostingController(rootView: view.frame(width: size.width, height: size.height))
+      // The window takes this size from the open tab.
+      host.sizingOptions = []
+      host.preferredContentSize = size
       host.title = title
       let item = NSTabViewItem(viewController: host)
       item.label = title
@@ -402,15 +455,13 @@ final class SettingsWindow {
     add("Open", "macwindow.on.rectangle", 520, OpenSettings(book: book))
     add("Cards", "rectangle.portrait.on.rectangle.portrait.angled", 440, CardSettings(book: book))
     add("Text", "text.cursor", 340, TextSettings(book: book))
-    window = NSWindow(contentViewController: tabs)
-    window.styleMask = [.titled, .closable]
-    window.isReleasedWhenClosed = false
+    window = SpellPanel(size: CGSize(width: 640, height: 520), style: [.titled, .closable])
     window.toolbarStyle = .preference
+    window.contentViewController = tabs
   }
 
   func open() {
     if !window.isVisible { window.center() }
-    NSApp.activate()
     window.makeKeyAndOrderFront(nil)
   }
 }

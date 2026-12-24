@@ -109,6 +109,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
       window?.close()
       self?.library.open(card)
     }
+    picker.settings = { [weak self, weak window] in
+      window?.close()
+      self?.openSettings()
+    }
     return window
   }
 

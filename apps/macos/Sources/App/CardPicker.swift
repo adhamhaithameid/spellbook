@@ -12,6 +12,7 @@ final class CardPicker {
   let split: Bool
   @ObservationIgnored var close: () -> Void = {}
   @ObservationIgnored var library: (_ card: String?) -> Void = { _ in }
+  @ObservationIgnored var settings: () -> Void = {}
 
   var query = "" { didSet { if query != oldValue { update(top: true) } } }
   /// The open list. Nothing for the history.
@@ -122,6 +123,7 @@ final class CardPicker {
   func key(_ event: NSEvent) -> Bool {
     let command = event.modifierFlags.contains(.command)
     switch event.keyCode {
+    case Key.comma where command: settings()
     case Key.escape:
       if filling != nil {
         stopFilling()
@@ -187,6 +189,17 @@ struct SearchField: View {
         .accessibilityLabel("Search prompts and skills")
     }
     .onChange(of: picker.focus, initial: true) { if picker.focus > 0 { focused = true } }
+  }
+}
+
+/// The ways out of a launcher.
+struct LauncherTools: View {
+  let picker: CardPicker
+  var body: some View {
+    HStack(spacing: 0) {
+      ToolButton("Library", "rectangle.on.rectangle.angled") { picker.library(nil) }
+      ToolButton("Settings", "gearshape") { picker.settings() }
+    }
   }
 }
 
