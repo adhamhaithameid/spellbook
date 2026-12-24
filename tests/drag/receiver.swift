@@ -39,7 +39,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSTextViewDelegate {
     view.isRichText = false
     view.delegate = self
     window.contentView = view
-    window.setFrameTopLeftPoint(NSPoint(x: 980, y: NSScreen.screens[0].frame.height - 200))
+    window.setFrameTopLeftPoint(NSPoint(x: 20, y: NSScreen.screens[0].frame.height - 60))
     window.orderFrontRegardless()
     print("ready"); fflush(stdout)
   }

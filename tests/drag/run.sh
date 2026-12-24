@@ -39,7 +39,7 @@ printf -- '---\nname: tdd\ndescription: Test first\n---\n' >"$SPELLBOOK_HOME/.ag
 db=$SPELLBOOK_HOME/spellbook/spellbook.db
 
 "$work/receiver" "$work/receiver.txt" >"$work/receiver.log" &
-printf '#!/bin/bash\nprintf "\\e[3;760;500t\\e[8;12;60t"\nexec python3 "%s/terminal.py" "%s/terminal.txt"\n' \
+printf '#!/bin/bash\nprintf "\\e[3;440;60t\\e[8;12;60t"\nexec python3 "%s/terminal.py" "%s/terminal.txt"\n' \
   "$PWD" "$work" >"$work/terminal.command"
 chmod +x "$work/terminal.command"
 open -a Terminal "$work/terminal.command"
@@ -192,9 +192,17 @@ start "{$full,\"launcher\":\"cards\"}"
 sleep 2
 photo cards
 "$screen" list Spellbook
+sample "$running" 1 -file "$out/library-sample.txt" >/dev/null 2>&1 || true
+sed -n '/Call graph/,/^$/p' "$out/library-sample.txt" | head -45
+# The only skill is the middle card of the left hand: a quarter into the space between the sidebar
+# and the details.
+read -r x y w h <<<"$(window Spellbook)"
+# shellcheck disable=SC2086
+"$screen" drag $((x + 190 + (w - 480) / 4 + 6)) $((y + 52 + (h - 112) / 2)) $receiver
+check "a skill from the left hand is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
 
 rows=$(sql "SELECT count(*) FROM casts WHERE method = 'drag'")
-if [[ $rows == 4 ]]; then ok "each cast is counted once"; else fail "expected 4 counted casts, got $rows"; fi
+if [[ $rows == 5 ]]; then ok "each cast is counted once"; else fail "expected 5 counted casts, got $rows"; fi
 
 # The spell makes the white window behind it darker, so that the light shows.
 darkest=255

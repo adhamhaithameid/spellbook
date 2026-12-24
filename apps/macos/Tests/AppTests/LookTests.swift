@@ -166,6 +166,30 @@ struct LookTests {
       "settings-text-\(mode)", CGSize(width: 640, height: 340), dark: dark, TextSettings(book: bench.book))
   }
 
+  @Test(arguments: [
+    CGSize(width: 1120, height: 700), CGSize(width: 1024, height: 677), CGSize(width: 820, height: 520),
+  ])
+  func `the library window has its three parts`(size: CGSize) throws {
+    let bench = try usual()
+    let state = LibraryState(bench.book, bench.caster)
+    let panel = LibraryWindow(state) {}.panel
+    panel.setFrame(CGRect(origin: .zero, size: size), display: false)
+    panel.layoutIfNeeded()
+    RunLoop.main.run(until: .now + 0.6)
+    let view = try #require(panel.contentView)
+    let map = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: map)
+    if let folder = ProcessInfo.processInfo.environment["PICTURES"] {
+      try map.representation(using: .png, properties: [:])?
+        .write(to: URL(filePath: folder).appending(path: "library.png"))
+    }
+    func names(_ view: NSView, _ depth: Int = 0) -> [String] {
+      ["\(String(repeating: " ", count: depth))\(type(of: view)) \(view.frame)"]
+        + view.subviews.flatMap { names($0, depth + 1) }
+    }
+    if ProcessInfo.processInfo.environment["TREE"] != nil { print(names(view).joined(separator: "\n")) }
+  }
+
   @Test func `hands on the stage`() throws {
     let bench = try usual()
     let state = LibraryState(bench.book, bench.caster)

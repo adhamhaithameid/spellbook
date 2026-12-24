@@ -17,6 +17,7 @@ final class Caster: NSObject, NSDraggingSource {
   private var target: String?
   private var written: String?
   private weak var origin: NSWindow?
+  private var start = NSPoint.zero
 
   /// The picture that the system drags: its size, and the card inside it.
   private static let photo = (size: CGSize(width: 210, height: 260), card: CGFloat(132))
@@ -77,6 +78,7 @@ final class Caster: NSObject, NSDraggingSource {
     guard let image = picture(faces) else { return false }
     (self.ids, texts, target, written, origin) = (ids, [:], nil, nil, view.window)
     dragging = true
+    start = NSEvent.mouseLocation
     let settings = book.settings
     overlay.begin(
       faces, settings.cardStyle, width: Self.photo.card, reduced: book.reduced,
@@ -101,8 +103,8 @@ final class Caster: NSObject, NSDraggingSource {
 
   func draggingSession(_ session: NSDraggingSession, movedTo point: NSPoint) {
     overlay.move(point)
-    // The window gets out of the way when the card leaves it, so that no target is hidden.
-    if let origin, origin.alphaValue > 0, !origin.frame.insetBy(dx: -8, dy: -8).contains(point) {
+    // The window gets out of the way at once, because the target can be behind it.
+    if let origin, origin.alphaValue > 0, hypot(point.x - start.x, point.y - start.y) > 24 {
       origin.alphaValue = 0
       origin.ignoresMouseEvents = true
     }

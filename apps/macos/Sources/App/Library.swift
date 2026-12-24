@@ -17,7 +17,9 @@ final class LibraryState {
   var selected: String?
   /// The ids of the cards in the stack, top card first.
   var stack: [String] = []
-  var editing: Prompt?
+  var editing: Prompt? { didSet { if editing != nil { inspecting = true } } }
+  /// The details are open. A narrow window can close them.
+  var inspecting = true
 
   init(_ book: Book, _ caster: Caster) {
     (self.book, self.caster) = (book, caster)
@@ -86,9 +88,10 @@ struct LibraryView: View {
             Button("New Prompt", systemImage: "plus") { state.newPrompt() }
               .keyboardShortcut("n")
             Button("Settings", systemImage: "gearshape", action: settings)
+            Button("Details", systemImage: "sidebar.trailing") { state.inspecting.toggle() }
           }
         }
-        .inspector(isPresented: .constant(state.section != .directory)) {
+        .inspector(isPresented: $state.inspecting) {
           inspector.inspectorColumnWidth(min: 260, ideal: 290, max: 360)
         }
     }
@@ -448,7 +451,7 @@ struct StackBar: View {
 
 final class LibraryWindow {
   let state: LibraryState
-  private let panel: SpellPanel
+  let panel: SpellPanel
 
   init(_ state: LibraryState, settings: @escaping () -> Void) {
     self.state = state
@@ -464,7 +467,7 @@ final class LibraryWindow {
     panel.backgroundColor = .windowBackgroundColor
     panel.contentViewController = host
     panel.setContentSize(LibraryView.size)
-    panel.contentMinSize = CGSize(width: 820, height: 520)
+    panel.contentMinSize = CGSize(width: 960, height: 560)
     panel.onKey = { [unowned self] event in
       guard event.keyCode == Key.escape else { return false }
       if state.editing != nil {
@@ -488,7 +491,8 @@ final class LibraryWindow {
     }
     let area = NSScreen.under(NSEvent.mouseLocation).visibleFrame
     if !panel.isVisible {
-      let size = panel.frame.size
+      let size = CGSize(
+        width: min(panel.frame.width, area.width - 16), height: min(panel.frame.height, area.height - 16))
       panel.setFrame(
         CGRect(
           x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width,
