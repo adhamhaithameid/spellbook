@@ -29,7 +29,7 @@
           <div class="split">
             <div>
               <h1>Install Spellbook on your Mac</h1>
-              <p class="lead">There is no download file yet. You get the source from GitHub and build the app on your Mac with two commands.</p>
+              <p class="lead">There is no download file yet. You get the source from GitHub and build the app on your Mac with one command.</p>
               <p class="os" id="os" role="status">Spellbook is only for macOS today.</p>
               <p class="btn-row">
                 <a class="btn btn--primary" href="https://github.com/adhamhaithameid/spellbook">Get Spellbook on GitHub</a>
@@ -48,24 +48,14 @@
       <section class="section" id="tools">
         <div class="wrap">
           <div class="head">
-            <h2>Four tools to install first</h2>
-            <p>All four are free. Skip the ones that you already have.</p>
+            <h2>Two tools to install first</h2>
+            <p>Both are free. Skip the one that you already have.</p>
           </div>
           <ul class="tiles">
             <li>
-              <h3>Xcode command line tools</h3>
-              <p>Apple’s compiler and Git. macOS opens a window and asks you to confirm.</p>
-              <div class="cmd"><code>xcode-select --install</code><button class="text-btn" type="button" data-copy="xcode-select --install" aria-label="Copy xcode-select --install">Copy</button></div>
-            </li>
-            <li>
-              <h3>Node 22.14 or later</h3>
-              <p>Get the installer from <a href="https://nodejs.org/en/download">nodejs.org</a>, then check the version.</p>
-              <div class="cmd"><code>node --version</code><button class="text-btn" type="button" data-copy="node --version" aria-label="Copy node --version">Copy</button></div>
-            </li>
-            <li>
-              <h3>pnpm</h3>
-              <p>The package manager of the project. See <a href="https://pnpm.io/installation">pnpm.io</a> for other ways to install it.</p>
-              <div class="cmd"><code>npm install --global pnpm</code><button class="text-btn" type="button" data-copy="npm install --global pnpm" aria-label="Copy npm install --global pnpm">Copy</button></div>
+              <h3>Xcode 26 or later</h3>
+              <p>Get it from the <a href="https://apps.apple.com/app/xcode/id497799835">App Store</a>, open it once, then check the version.</p>
+              <div class="cmd"><code>xcodebuild -version</code><button class="text-btn" type="button" data-copy="xcodebuild -version" aria-label="Copy xcodebuild -version">Copy</button></div>
             </li>
             <li>
               <h3>Rust, with rustup</h3>
@@ -85,13 +75,13 @@
           <div class="split">
             <ol class="steps">
               <li><h3>Get the source</h3><div class="cmd"><code>git clone https://github.com/adhamhaithameid/spellbook.git</code><button class="text-btn" type="button" data-copy="git clone https://github.com/adhamhaithameid/spellbook.git" aria-label="Copy git clone https://github.com/adhamhaithameid/spellbook.git">Copy</button></div><div class="cmd"><code>cd spellbook</code><button class="text-btn" type="button" data-copy="cd spellbook" aria-label="Copy cd spellbook">Copy</button></div></li>
-              <li><h3>Install the packages and build</h3><div class="cmd"><code>pnpm install</code><button class="text-btn" type="button" data-copy="pnpm install" aria-label="Copy pnpm install">Copy</button></div><div class="cmd"><code>pnpm build</code><button class="text-btn" type="button" data-copy="pnpm build" aria-label="Copy pnpm build">Copy</button></div></li>
-              <li><h3>Open the folder with the app</h3><div class="cmd"><code>open apps/desktop/src-tauri/target/release/bundle/macos</code><button class="text-btn" type="button" data-copy="open apps/desktop/src-tauri/target/release/bundle/macos" aria-label="Copy open apps/desktop/src-tauri/target/release/bundle/macos">Copy</button></div></li>
+              <li><h3>Build the app</h3><div class="cmd"><code>apps/macos/Scripts/build.sh release</code><button class="text-btn" type="button" data-copy="apps/macos/Scripts/build.sh release" aria-label="Copy apps/macos/Scripts/build.sh release">Copy</button></div></li>
+              <li><h3>Open the folder with the app</h3><div class="cmd"><code>open apps/macos/build</code><button class="text-btn" type="button" data-copy="open apps/macos/build" aria-label="Copy open apps/macos/build">Copy</button></div></li>
             </ol>
             <div class="finder">
               <h3>Move the app to Applications</h3>
               <p>The build puts <strong>Spellbook.app</strong> in this folder. Drag it into your Applications folder and open it from there.</p>
-              <p class="path">spellbook/<wbr />apps/<wbr />desktop/<wbr />src-tauri/<wbr />target/<wbr />release/<wbr />bundle/<wbr />macos/<wbr /><strong>Spellbook.app</strong></p>
+              <p class="path">spellbook/<wbr />apps/<wbr />macos/<wbr />build/<wbr /><strong>Spellbook.app</strong></p>
             </div>
           </div>
         </div>
@@ -101,12 +91,12 @@
         <div class="wrap">
           <div class="head">
             <h2>First launch and the hotkey</h2>
-            <p>The panel opens when you start the app. After that, Spellbook stays in the menu bar and has no Dock icon.</p>
+            <p>The search window opens when you start the app. After that, Spellbook stays in the menu bar and has no Dock icon.</p>
           </div>
           <div class="split">
             <div class="desktop" aria-hidden="true">
               <div class="menubar"><span class="menubar__icon"></span></div>
-              <div class="menu"><span>Open Spellbook</span><span>Quit Spellbook</span></div>
+              <div class="menu"><span>Open Spellbook</span><span>Library</span><span>Settings…</span><span>Quit Spellbook</span></div>
               <div class="mini">
                 <ul class="hand" data-hand="left">
                   <li><!-- card div frontend --></li>
@@ -119,10 +109,10 @@
               </div>
             </div>
             <div class="facts">
-              <h3>Open the panel</h3>
-              <p>Press <kbd>⌥ Space</kbd> in any app. The panel opens at your pointer.</p>
+              <h3>Open Spellbook</h3>
+              <p>Press <kbd>⌥ Space</kbd> in any app. Settings let you choose a window, a dock, the notch or your hands of cards.</p>
               <h3>Change the hotkey</h3>
-              <p>Go to Settings in the panel. If another app already uses the keys, the menu bar icon still works.</p>
+              <p>Click the menu bar icon with the right button and choose Settings. If another app already uses the keys, the menu bar icon still works.</p>
               <h3>Permissions</h3>
               <p>None. Dragging a card and copying a card need no macOS permission.</p>
             </div>
@@ -139,7 +129,7 @@
           <ol class="tiles">
             <li>
               <h3>Quit the app</h3>
-              <p>Open the menu bar icon and choose Quit Spellbook.</p>
+              <p>Click the menu bar icon with the right button and choose Quit Spellbook.</p>
             </li>
             <li>
               <h3>Delete the app</h3>
