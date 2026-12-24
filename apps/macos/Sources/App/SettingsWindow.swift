@@ -180,7 +180,11 @@ struct LoginToggle: View {
   @State private var problem = ""
 
   var body: some View {
-    Toggle(isOn: Binding(get: { status == .enabled || status == .requiresApproval }, set: change)) {
+    // Swift 6.3 crashes when `set` gets the method itself, so it gets a closure.
+    Toggle(
+      isOn: Binding(
+        get: { status == .enabled || status == .requiresApproval }, set: { on in change(on) })
+    ) {
       Text("Open at login")
       let note = problem.isEmpty ? Self.note(status) : problem
       if !note.isEmpty { Text(note) }
