@@ -26,3 +26,5 @@ apps/site/.taste-skill/*
 apps/macos/Generated/
 apps/macos/.build/
 apps/macos/build/
+.repodeck/
+.claude/cache/

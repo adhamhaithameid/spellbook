@@ -547,6 +547,7 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-55 | Skills group by maker, name word and topic. The person accepts or edits a group and keeps it as a combo card                                                                                       | **DECIDED**                    | Owner request 2026-12-30. The maker comes from the linked folder, then from the skills.sh lock file.                     |
 | D-56 | The website is Svelte on Cloudflare, with a library of cards and interactions. The domain comes from is-a.dev. Changes D-44                                                                        | **DECIDED**                    | Owner request 2026-12-30.                                                                                                |
 | D-57 | An introduction dims the screen, plays a chime and shows four steps. The app shows it on first start and from the menu. The site shows it on a button, because browsers block sound before a click | **DECIDED**                    | Owner request 2026-12-30. Agent chose the button for the site.                                                           |
+| D-58 | A Repodeck page on GitHub Pages holds the links, the code maps and the repository facts                                                                                                            | **DECIDED**                    | Owner request 2026-12-30. It goes live when the owner turns on GitHub Pages.                                             |
 
 ---
 
@@ -627,3 +628,4 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | 2026-12-30 | Skill groups in the engine and the macOS library. Added D-55 and D-56.                                                       |
 | 2026-12-30 | The website is now SvelteKit with a static build. Added the card and interaction library at `/library`.                      |
 | 2026-12-30 | Added the introduction to the app and the website (D-57).                                                                    |
+| 2026-12-30 | Added the Repodeck page (D-58).                                                                                              |
