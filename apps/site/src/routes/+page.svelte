@@ -3,6 +3,7 @@ import Card from "../lib/Card.svelte";
 import { compose } from "../lib/cards";
 import Footer from "../lib/Footer.svelte";
 import Head from "../lib/Head.svelte";
+import Intro from "../lib/Intro.svelte";
 </script>
 
 <Head
@@ -17,10 +18,11 @@ import Head from "../lib/Head.svelte";
         <h1>AI skill and prompt cards for your Mac</h1>
         <div>
           <p class="lead">Spellbook keeps your AI skills and prompts as 3D cards. Drag a card into an app, let go, and its text is in the box.</p>
-          <p class="btn-row">
+          <div class="btn-row">
             <a class="btn btn--primary" href="https://github.com/adhamhaithameid/spellbook">Get Spellbook on GitHub</a>
+            <Intro />
             <a class="btn btn--secondary" href="./install">See the install steps</a>
-          </p>
+          </div>
           <p class="note">Free and open source. In development: you build it from source today.</p>
         </div>
       </div>

@@ -13,6 +13,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
   private var settings: SettingsWindow?
   private var launcher: LauncherWindow!
   private var item: NSStatusItem?
+  private var intro: IntroWindow?
 
   /// Runs the app until the person quits it.
   public static func run() {
@@ -65,8 +66,23 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
       log.error("could not register the hotkey")
     }
     caster.warmUp()
-    // The first start shows what the app is.
-    launcher.open(keyboard: true)
+    // The first start shows what the app is. Tests go to the launcher at once.
+    if test == nil, !book.settings.introSeen {
+      showIntro()
+    } else {
+      launcher.open(keyboard: true)
+    }
+  }
+
+  @objc private func showIntro() {
+    guard intro == nil else { return }
+    launcher.close()
+    intro = IntroWindow(book) { [unowned self] in
+      intro = nil
+      book.save { $0.introSeen = true }
+      launcher.open(keyboard: true)
+    }
+    intro?.open()
   }
 
   /// A second start opens the first one and ends.
@@ -164,6 +180,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     menu.addItem(entry("Open Spellbook", #selector(openLauncher)))
     menu.addItem(entry("Library", #selector(openLibrary)))
     menu.addItem(entry("Settings…", #selector(openSettings), ","))
+    menu.addItem(entry("Introduction", #selector(showIntro)))
     menu.addItem(.separator())
     menu.addItem(entry("Quit Spellbook", #selector(NSApplication.terminate), "q", target: NSApp))
     item?.menu = menu

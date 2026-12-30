@@ -54,4 +54,5 @@ export function run() {
   const os = find("os");
   if (os) install(os);
   start();
+  document.documentElement.dataset.ready = "";
 }

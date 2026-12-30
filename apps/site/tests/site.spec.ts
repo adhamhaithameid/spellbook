@@ -29,6 +29,12 @@ async function drag(page: Page, card: Locator, to: readonly [number, number]) {
   await page.mouse.move(...to, { steps: 6 });
 }
 
+/** Opens a page and waits until its scripts answer. */
+async function visit(page: Page, path = "/") {
+  await page.goto(path);
+  await expect(page.locator("html[data-ready]")).toBeAttached();
+}
+
 /** Makes WebGL fail as it does on a computer without it. */
 const noWebGL = (page: Page) =>
   page.addInitScript(() => {
@@ -59,7 +65,12 @@ async function defects(page: Page) {
 for (const path of PAGES)
   test(`${path} loads with 3D cards and without errors`, async ({ page }) => {
     const errors: string[] = [];
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on(
+      "console",
+      (m) =>
+        (m.type() === "error" || m.text().includes("hydration")) &&
+        errors.push(m.text()),
+    );
     page.on("pageerror", (e) => errors.push(e.message));
     page.on(
       "response",
@@ -75,7 +86,7 @@ for (const path of PAGES)
 test("a card that is dragged into the box becomes its text", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page);
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
   await expect(page.locator("canvas.spell")).toBeAttached();
   await drag(page, change(page), await middle(box(page)));
@@ -91,7 +102,7 @@ test("a card that is dragged into the box becomes its text", async ({
 test("a drop outside the box and the Escape key do nothing", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page);
   await drag(page, change(page), [30, 90]);
   await page.mouse.up();
   await expect(page.locator(".ghost")).toHaveCount(0);
@@ -103,7 +114,7 @@ test("a drop outside the box and the Escape key do nothing", async ({
 });
 
 test("the keyboard moves through a hand and casts", async ({ page }) => {
-  await page.goto("/");
+  await visit(page);
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
   const hand = page.getByRole("list", { name: "Skills" });
   await hand.getByRole("button").first().focus();
@@ -116,7 +127,7 @@ test("the keyboard moves through a hand and casts", async ({ page }) => {
 });
 
 test("a cast keeps the visitor's own words", async ({ page }) => {
-  await page.goto("/");
+  await visit(page);
   await box(page).fill("Look at the login page.");
   await change(page).press("Enter");
   await expect(box(page)).toHaveValue(`Look at the login page.\n${CHANGE}`);
@@ -125,7 +136,7 @@ test("a cast keeps the visitor's own words", async ({ page }) => {
 });
 
 test("both pickers change the card style", async ({ page }) => {
-  await page.goto("/");
+  await visit(page);
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
   const html = page.locator("html");
   await page.locator(".segments").getByText("Tarot").click();
@@ -142,7 +153,7 @@ test("the page follows reduced motion and the switch changes it", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await visit(page);
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-moving", "off");
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
@@ -164,7 +175,7 @@ test("with motion off the cards do not move", async ({ page, browserName }) => {
     "one engine draws the same picture twice",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await visit(page);
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
   await page.waitForTimeout(2500);
   const hands = page.locator("#hands");
@@ -177,7 +188,7 @@ test("without WebGL the plain cards can be read and cast", async ({ page }) => {
   await noWebGL(page);
   const scripts: Promise<string>[] = [];
   page.on("response", (r) => r.url().endsWith(".js") && scripts.push(r.text()));
-  await page.goto("/");
+  await visit(page);
   await page.waitForTimeout(2000);
   await expect(page.locator("canvas")).toHaveCount(0);
   const code = await Promise.all(scripts);
@@ -199,7 +210,7 @@ test("without WebGL the plain cards can be read and cast", async ({ page }) => {
 test("the 3D cards come back after a lost graphics context", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page);
   await expect(live(page)).toBeAttached({ timeout: 20_000 });
   await page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>("canvas.stage");
@@ -217,7 +228,7 @@ test("the 3D cards come back after a lost graphics context", async ({
 test("the panel searches, fills blanks and shows the text", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page);
   const panel = page.locator("#panel");
   await panel.getByLabel("Search").fill("root cause");
   await expect(panel.getByRole("button", { name: /^Prompt/ })).toHaveCount(1);
@@ -236,7 +247,7 @@ test("the panel searches, fills blanks and shows the text", async ({
 });
 
 test("the order of a combo is the order of its text", async ({ page }) => {
-  await page.goto("/");
+  await visit(page);
   await expect(page.locator("#combo-text")).toHaveText(/^\/tdd/);
   await page.getByRole("button", { name: "Move tdd later" }).click();
   await expect(page.locator("#combo-text")).toHaveText(
@@ -269,6 +280,28 @@ for (const [line, userAgent] of Object.entries(AGENTS))
       ).toBeVisible();
     });
   });
+
+test("the introduction opens, moves and closes", async ({ page }) => {
+  await visit(page);
+  await expect(live(page)).toBeAttached({ timeout: 20_000 });
+  const open = page.getByRole("button", { name: "Show me what this is" });
+  await open.click();
+  const intro = page.getByRole("dialog");
+  await expect(intro).toContainText("Step 1 of 4");
+  for (let i = 0; i < 3; i++)
+    await intro.getByRole("button", { name: "Next" }).click();
+  await expect(intro).toContainText("Spellbook holds both as cards");
+  // The words fade in. Contrast counts when they are fully there.
+  await page.waitForTimeout(800);
+  expect(await defects(page)).toEqual([]);
+  await intro.getByRole("button", { name: "Try the cards" }).click();
+  await expect(intro).toBeHidden();
+  // The keyboard path. Safari does not focus a button on a click.
+  await open.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(intro).toBeHidden();
+  await expect(open).toBeFocused();
+});
 
 test("the library keeps a review and writes it as text", async ({ page }) => {
   await page.goto("/library");
@@ -347,7 +380,7 @@ for (const path of PAGES)
 
 test("the phone menu opens, closes and goes to a section", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await visit(page);
   const toggle = page.getByRole("button", { name: "Menu" });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");

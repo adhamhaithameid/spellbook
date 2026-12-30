@@ -16,5 +16,8 @@
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
   },
-  "exports": "./src/index.ts"
+  "exports": {
+    ".": "./src/index.ts",
+    "./sound": "./src/sound.ts"
+  }
 }
