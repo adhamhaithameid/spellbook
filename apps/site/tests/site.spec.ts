@@ -1,12 +1,7 @@
 import { createRequire } from "node:module";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-const PAGES = [
-  "/index.html",
-  "/install.html",
-  "/privacy.html",
-  "/changelog.html",
-];
+const PAGES = ["/", "/install", "/privacy", "/changelog", "/library"];
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const CHANGE =
   "Review the current diff for the new login page.\n\nList real defects only, most serious first. For each one, give the file, the line, how it fails and the smallest fix. Say so if you find nothing.";
@@ -180,12 +175,13 @@ test("with motion off the cards do not move", async ({ page, browserName }) => {
 
 test("without WebGL the plain cards can be read and cast", async ({ page }) => {
   await noWebGL(page);
-  const scripts: string[] = [];
-  page.on("request", (r) => r.url().endsWith(".js") && scripts.push(r.url()));
+  const scripts: Promise<string>[] = [];
+  page.on("response", (r) => r.url().endsWith(".js") && scripts.push(r.text()));
   await page.goto("/");
   await page.waitForTimeout(2000);
   await expect(page.locator("canvas")).toHaveCount(0);
-  expect(scripts).toHaveLength(1); // the 3D code does not load
+  const code = await Promise.all(scripts);
+  expect(code.some((c) => c.includes("WebGLRenderer"))).toBe(false); // no 3D code
   const title = change(page).locator("strong");
   await expect(title).toHaveCSS("opacity", "1");
   await expect(title).toHaveText("Review my change");
@@ -264,7 +260,7 @@ for (const [line, userAgent] of Object.entries(AGENTS))
   test.describe(userAgent.slice(12, 40), () => {
     test.use({ userAgent });
     test(`the install page says: ${line}`, async ({ page }) => {
-      await page.goto("/install.html");
+      await page.goto("/install");
       await expect(page.locator("#os")).toContainText(line);
       if (!line.includes("Mac"))
         await expect(page.locator("#os")).toContainText("only for macOS today");
@@ -273,6 +269,19 @@ for (const [line, userAgent] of Object.entries(AGENTS))
       ).toBeVisible();
     });
   });
+
+test("the library keeps a review and writes it as text", async ({ page }) => {
+  await page.goto("/library");
+  await expect(live(page)).toBeAttached({ timeout: 20_000 });
+  const style = page.locator("article").first();
+  await style.getByRole("button", { name: "Cast", exact: true }).click();
+  await style.getByLabel("Change").check();
+  await style.getByLabel("Notes on Spell ticket").fill("The tear is too slow.");
+  await page.reload();
+  await expect(page.locator("#review pre")).toContainText(
+    "- Spell ticket: Change. The tear is too slow.",
+  );
+});
 
 test("every link goes to a page or a part that exists", async ({
   page,

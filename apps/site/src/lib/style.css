@@ -1319,3 +1319,51 @@ button.card {
     --line: var(--ink);
   }
 }
+
+/* Library: every card and interaction, with a verdict for each one. */
+.shelf {
+  display: grid;
+  gap: 12px;
+  margin-top: 48px;
+}
+.models {
+  grid-template-columns: repeat(3, minmax(0, 180px));
+  padding-block: 16px;
+}
+.verdict {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 62ch;
+}
+.verdict fieldset {
+  display: flex;
+  gap: 16px;
+}
+.verdict label:not(.field) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+.verdict textarea {
+  font: inherit;
+  width: 100%;
+  resize: vertical;
+}
+.designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 48px 32px;
+  align-items: start;
+}
+.designs img {
+  width: auto;
+  max-width: 100%;
+  max-height: 460px;
+  height: auto;
+}
+#review pre {
+  white-space: pre-wrap;
+  margin-top: 16px;
+}

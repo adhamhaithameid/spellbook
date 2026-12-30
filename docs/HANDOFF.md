@@ -544,8 +544,8 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | D-52 | A window becomes invisible when a drag starts, so it never hides the target                                                                                          | **DECIDED**                    | Agent decision.                                                                                                          |
 | D-53 | The library opens with the details closed, so that five card titles are readable in each hand. A click opens the details                                             | **DECIDED**                    | Agent decision.                                                                                                          |
 | D-54 | The component library for the native app is a page of test pictures (`Scripts/gallery.sh`). Changes D-22                                                             | **DECIDED**                    | Agent decision: Storybook shows web components only.                                                                     |
-| D-55 | Skills group by maker, name word and topic. The person accepts or edits a group and keeps it as a combo card | **DECIDED** | Owner request 2026-12-30. The maker comes from the linked folder, then from the skills.sh lock file. |
-| D-56 | The website is Svelte on Cloudflare, with a library of cards and interactions. The domain comes from is-a.dev. Changes D-44 | **DECIDED** | Owner request 2026-12-30. |
+| D-55 | Skills group by maker, name word and topic. The person accepts or edits a group and keeps it as a combo card                                                         | **DECIDED**                    | Owner request 2026-12-30. The maker comes from the linked folder, then from the skills.sh lock file.                     |
+| D-56 | The website is Svelte on Cloudflare, with a library of cards and interactions. The domain comes from is-a.dev. Changes D-44                                          | **DECIDED**                    | Owner request 2026-12-30.                                                                                                |
 
 ---
 
@@ -623,4 +623,5 @@ Build a tiny Tauri app with one draggable card and test the methods from §6.3.
 | 2026-12-23 | Drag spike: native text drag works on macOS. Added D-27 and ADR 1.                                                           |
 | 2026-12-23 | Second interview round: added D-28 to D-38. Built the functional core.                                                       |
 | 2026-12-24 | Replaced the Tauri app with a Rust engine and a native Swift app. Added D-45 to D-52 and ADR 2.                              |
-| 2026-12-30 | Skill groups in the engine and the macOS library. Added D-55 and D-56. |
+| 2026-12-30 | Skill groups in the engine and the macOS library. Added D-55 and D-56.                                                       |
+| 2026-12-30 | The website is now SvelteKit with a static build. Added the card and interaction library at `/library`. |

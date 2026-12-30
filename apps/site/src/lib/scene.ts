@@ -1,7 +1,7 @@
 import type { Overlay, Stage, StageCard, StyleId } from "@spellbook/cards";
 
 const RETRIES = 5;
-const page = document.documentElement;
+let page: HTMLElement;
 
 /** For elements that the page always has. */
 export const find = <T extends HTMLElement>(id: string) =>
@@ -56,6 +56,7 @@ export function setStyle(id: string) {
 }
 
 export function setMotion(on: boolean) {
+  page = document.documentElement;
   page.dataset.moving = on ? "on" : "off";
   if (!scene.stage) return;
   scene.stage.reduced = !on;
@@ -129,7 +130,7 @@ async function load() {
       } else delete page.dataset.cards;
     },
   );
-  if (document.querySelector("#hands"))
+  if (document.querySelector("#hands, [data-spells]"))
     keep<Overlay>(
       "spell",
       (canvas) => {
@@ -145,6 +146,7 @@ async function load() {
 
 /** The page is ready first. The 3D code comes when the browser has time. */
 export function start() {
+  page = document.documentElement;
   const later = () =>
     "requestIdleCallback" in window
       ? requestIdleCallback(() => load(), { timeout: 1500 })
