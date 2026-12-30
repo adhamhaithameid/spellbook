@@ -46,6 +46,19 @@ struct Bench {
 }
 
 @Suite(.serialized)
+struct GroupTests {
+  @Test func `a suggested group becomes one card with many skills`() throws {
+    let bench = try Bench(skills: [("write-docs", "a"), ("write-pr", "b"), ("write-adr", "c")])
+    let group = try #require(bench.book.groups(.name).first)
+    #expect(group.title == "write")
+    let saved = try #require(
+      bench.book.change { try $0.saveCombo(name: group.title, cards: group.cards) })
+    #expect(bench.book.card(saved)?.contents == group.cards)
+    #expect(bench.book.groups(.name).isEmpty)
+  }
+}
+
+@Suite(.serialized)
 struct PickerTests {
   @Test func `a new person sees cards to try, then the last five casts`() throws {
     let bench = try Bench()

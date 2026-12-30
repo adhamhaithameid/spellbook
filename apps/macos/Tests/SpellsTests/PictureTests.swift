@@ -14,7 +14,7 @@ let samples: [Card] = [
 func card(_ kind: Kind, _ glyph: Glyph, _ title: String, _ text: String) -> Card {
   Card(
     id: "\(kind):\(title)", kind: kind, side: kind == .prompt ? .prompts : .skills, glyph: glyph,
-    title: title, text: text, category: "", favourite: false, usedAt: nil, contents: [],
+    title: title, text: text, category: "", maker: "", favourite: false, usedAt: nil, contents: [],
     locations: [])
 }
 

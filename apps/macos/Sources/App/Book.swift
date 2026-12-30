@@ -37,6 +37,10 @@ public final class Book {
     _ = revision
     return engine.card(id: id)
   }
+  func groups(_ basis: Basis) -> [SkillGroup] {
+    _ = revision
+    return engine.suggestGroups(basis: basis)
+  }
   var categories: [String] {
     _ = revision
     return engine.categories()

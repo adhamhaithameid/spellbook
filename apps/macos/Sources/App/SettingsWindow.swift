@@ -350,7 +350,7 @@ struct CardSettings: View {
   private static func example(_ style: CardStyle) -> Card {
     Card(
       id: "example", kind: .prompt, side: .prompts, glyph: .wand, title: "Cast me",
-      text: "Click to see this style in action.", category: "", favourite: false, usedAt: nil,
+      text: "Click to see this style in action.", category: "", maker: "", favourite: false, usedAt: nil,
       contents: [], locations: [])
   }
 }
