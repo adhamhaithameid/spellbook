@@ -8,8 +8,8 @@ const STEPS = [
     "Long prompts, and skill names that you half remember. They sit in folders that you never open.",
   ],
   [
-    "A skill teaches your agent one job",
-    "It is a folder of instructions. Your coding agent loads it when you type its name.",
+    "A skill teaches an AI helper one job",
+    "It is a folder of instructions. An AI coding tool, such as Claude Code, loads it when you type its name.",
   ],
   [
     "A prompt is text that you reuse",
@@ -23,6 +23,7 @@ const STEPS = [
 
 const sound = new Sound();
 let dialog = $state<HTMLDialogElement>();
+let next = $state<HTMLButtonElement>();
 let step = $state(0);
 const last = $derived(step === STEPS.length - 1);
 const current = $derived(STEPS[step] ?? STEPS[0]);
@@ -31,7 +32,14 @@ const current = $derived(STEPS[step] ?? STEPS[0]);
 function open() {
   step = 0;
   dialog?.showModal();
+  next?.focus();
   sound.intro();
+}
+
+function back() {
+  step--;
+  // The button is off on step one. It must not take the focus with it.
+  if (step === 0) next?.focus();
 }
 </script>
 
@@ -56,11 +64,12 @@ function open() {
       class="btn btn--secondary"
       type="button"
       disabled={step === 0}
-      onclick={() => step--}>Back</button
+      onclick={back}>Back</button
     >
     <button
       class="btn btn--primary"
       type="button"
+      bind:this={next}
       onclick={() => (last ? dialog?.close() : step++)}
       >{last ? "Try the cards" : "Next"}</button
     >

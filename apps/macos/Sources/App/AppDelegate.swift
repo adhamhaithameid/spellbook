@@ -60,7 +60,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
       }
     }
     makeMenus()
-    Hotkey.shared.pressed = { [unowned self] in launcher.toggle(keyboard: true) }
+    Hotkey.shared.pressed = { [unowned self] in
+      endIntro()
+      launcher.toggle(keyboard: true)
+    }
     if let shortcut = Shortcut(book.settings.hotkey), !Hotkey.shared.register(shortcut) {
       // Another app owns the hotkey. The menu bar icon still works.
       log.error("could not register the hotkey")
@@ -76,13 +79,20 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
   @objc private func showIntro() {
     guard intro == nil else { return }
-    launcher.close()
-    intro = IntroWindow(book) { [unowned self] in
-      intro = nil
-      book.save { $0.introSeen = true }
-      launcher.open(keyboard: true)
-    }
+    // Nothing of Spellbook may work behind the dimmed screen. The dock and notch open on hover.
+    launcher.remove()
+    library.close()
+    intro = IntroWindow(book) { [unowned self] in openLauncher() }
     intro?.open()
+  }
+
+  /// The introduction covers the screen, so any other way into the app ends it first.
+  private func endIntro() {
+    guard let shown = intro else { return }
+    intro = nil
+    shown.close()
+    book.save { $0.introSeen = true }
+    launcher = make(book.settings.launcher)
   }
 
   /// A second start opens the first one and ends.
@@ -100,14 +110,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     try? "\(mine)".write(to: lock, atomically: true, encoding: .utf8)
     center.addObserver(forName: Self.opened, object: place, queue: .main) { [weak self] _ in
-      MainActor.assumeIsolated { self?.launcher.open(keyboard: true) }
+      MainActor.assumeIsolated { self?.openLauncher() }
     }
     return true
   }
 
   /// Opening the app in Finder again shows it.
   public func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
-    launcher?.open(keyboard: true)
+    if launcher != nil { openLauncher() }
     return false
   }
 
@@ -174,6 +184,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
   @objc private func clicked() {
     let event = NSApp.currentEvent
     guard event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true else {
+      endIntro()
       return launcher.toggle(keyboard: false)
     }
     let menu = NSMenu()
@@ -189,9 +200,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     item?.menu = nil
   }
 
-  @objc private func openLauncher() { launcher.open(keyboard: true) }
-  @objc private func openLibrary() { library.open() }
+  @objc private func openLauncher() {
+    endIntro()
+    launcher.open(keyboard: true)
+  }
+  @objc private func openLibrary() {
+    endIntro()
+    library.open()
+  }
   @objc private func openSettings() {
+    endIntro()
     book.message = ""
     let window = settings ?? SettingsWindow(book)
     settings = window

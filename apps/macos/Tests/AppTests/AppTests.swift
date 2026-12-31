@@ -55,6 +55,19 @@ struct GroupTests {
       bench.book.change { try $0.saveCombo(name: group.title, cards: group.cards) })
     #expect(bench.book.card(saved)?.contents == group.cards)
     #expect(bench.book.groups(.name).isEmpty)
+    #expect(bench.book.hasCombo(group.cards.reversed()))
+    #expect(!bench.book.hasCombo(Array(group.cards.dropLast())))
+  }
+
+  @Test func `the search finds a group by its title or a skill`() throws {
+    let bench = try Bench(skills: [("write-docs", "a"), ("write-pr", "b"), ("write-adr", "c")])
+    let group = try #require(bench.book.groups(.name).first)
+    let state = LibraryState(bench.book, bench.caster)
+    let view = GroupsView(state: state)
+    for (query, found) in [("", true), ("WRI", true), ("write-adr", true), ("nothing", false)] {
+      state.query = query
+      #expect(view.matches(group) == found, "\(query)")
+    }
   }
 }
 

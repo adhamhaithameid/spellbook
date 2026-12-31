@@ -1,5 +1,8 @@
 # Builds the page and publishes it to GitHub Pages.
-# Setup, one time: repository Settings > Pages > Source > GitHub Actions.
+# Setup, one time: repository Settings > Pages > Source > GitHub Actions, and
+# Settings > Secrets and variables > Actions > Variables > REPODECK = on.
+# Without the variable, nothing runs, so main stays green while Pages is off.
+# Repodeck runs from a fixed commit, because the deploy job can write to Pages.
 name: Repodeck
 
 on:
@@ -21,7 +24,7 @@ concurrency:
 jobs:
   # A release runs on its tag, and GitHub Pages only accepts the default branch. Start again there.
   release:
-    if: github.event_name == 'release'
+    if: vars.REPODECK == 'on' && github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -33,7 +36,7 @@ jobs:
 
   # Add-ons are code from other projects. This job can read the repository, and nothing else.
   maps:
-    if: github.event_name != 'release'
+    if: vars.REPODECK == 'on' && github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +47,7 @@ jobs:
           node-version: 22
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Update and run the add-ons
-        run: npx --yes github:adhamhaithameid/repodeck addons sync --published
+        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 addons sync --published
         continue-on-error: true # A broken add-on must not take the page down.
       - uses: actions/upload-artifact@v7
         with:
@@ -55,7 +58,7 @@ jobs:
 
   deploy:
     needs: maps
-    if: ${{ !cancelled() && github.event_name != 'release' }}
+    if: ${{ !cancelled() && vars.REPODECK == 'on' && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,7 +81,7 @@ jobs:
           name: maps
           path: .repodeck/public
       - name: Build
-        run: npx --yes github:adhamhaithameid/repodeck build
+        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 build
         env:
           GITHUB_TOKEN: ${{ github.token }} # For the statistics, the release and the contributors.
       - uses: actions/upload-pages-artifact@v5

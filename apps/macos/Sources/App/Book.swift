@@ -41,6 +41,11 @@ public final class Book {
     _ = revision
     return engine.suggestGroups(basis: basis)
   }
+  /// A combo with exactly these cards exists.
+  func hasCombo(_ cards: [String]) -> Bool {
+    let wanted = Set(cards)
+    return search("", .kind(kind: .combo)).contains { Set($0.contents) == wanted }
+  }
   var categories: [String] {
     _ = revision
     return engine.categories()

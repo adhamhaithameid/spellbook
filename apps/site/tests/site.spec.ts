@@ -288,6 +288,13 @@ test("the introduction opens, moves and closes", async ({ page }) => {
   await open.click();
   const intro = page.getByRole("dialog");
   await expect(intro).toContainText("Step 1 of 4");
+  const next = intro.getByRole("button", { name: "Next" });
+  await expect(next).toBeFocused();
+  await next.press("Enter");
+  await intro.getByRole("button", { name: "Back" }).press("Enter");
+  await expect(next).toBeFocused();
+  // The page is light, and the dialog on it is dark. Its buttons must be too.
+  await expect(intro).toHaveCSS("color-scheme", "dark");
   for (let i = 0; i < 3; i++)
     await intro.getByRole("button", { name: "Next" }).click();
   await expect(intro).toContainText("Spellbook holds both as cards");

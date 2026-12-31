@@ -1370,6 +1370,8 @@ button.card {
 
 /* Introduction: the page goes dark and one idea shows at a time. */
 .intro-dialog {
+  /* The backdrop is dark in both themes, so the buttons must use dark colours. */
+  color-scheme: dark;
   width: min(680px, calc(100% - 32px));
   padding: 32px;
   border: 0;

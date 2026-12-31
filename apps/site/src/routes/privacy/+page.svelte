@@ -93,12 +93,16 @@ import Head from "../../lib/Head.svelte";
     <div class="wrap">
       <div class="head">
         <h2>What this website stores</h2>
-        <p>One setting. There are no cookies and no analytics.</p>
+        <p>Two things, both in your browser. There are no cookies and no analytics.</p>
       </div>
       <div class="facts facts--wide">
         <div>
           <h3>Your Motion choice</h3>
           <p>If you use the Motion switch, your browser remembers it. It is not sent to anyone.</p>
+        </div>
+        <div>
+          <h3>Your library review</h3>
+          <p>The answers and notes that you type in the card library stay in your browser. They are not sent to anyone.</p>
         </div>
         <div>
           <h3>Links to other sites</h3>

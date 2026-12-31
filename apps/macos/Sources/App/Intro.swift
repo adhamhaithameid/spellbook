@@ -13,8 +13,8 @@ final class IntroState {
       "Long prompts, and skill names that you half remember. They sit in folders that you never open."
     ),
     (
-      "A skill teaches your agent one job",
-      "It is a folder of instructions. Your coding agent loads it when you type its name."
+      "A skill teaches an AI helper one job",
+      "It is a folder of instructions. An AI coding tool, such as Claude Code, loads it when you type its name."
     ),
     (
       "A prompt is text that you reuse",
@@ -124,9 +124,7 @@ final class IntroWindow {
 
   func open() {
     let frame = NSScreen.under(NSEvent.mouseLocation).frame
-    let view = IntroView(state: state, reduced: book.reduced, stage: stage) { [weak self] in
-      self?.close()
-    }
+    let view = IntroView(state: state, reduced: book.reduced, stage: stage, done: done)
     let panel = SpellPanel(view, size: frame.size, level: .modalPanel, shadow: false)
     panel.setFrame(frame, display: true)
     self.panel = panel
@@ -139,6 +137,5 @@ final class IntroWindow {
   func close() {
     panel?.orderOut(nil)
     panel = nil
-    done()
   }
 }

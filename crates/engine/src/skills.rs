@@ -123,10 +123,26 @@ fn collection(link: &Path, home: &Path) -> Option<String> {
     let skills = target
         .parent()
         .filter(|p| p.file_name() == Some("skills".as_ref()))?;
-    let maker = skills.parent()?;
+    let mut maker = skills.parent()?;
+    // Plugin caches hold `<plugin>/<version>/skills`. A version names nobody.
+    while version(maker.file_name()?.to_str()?) {
+        maker = maker.parent()?;
+    }
     let name = maker.file_name()?.to_str()?;
     let home = fs::canonicalize(home).ok()?;
     (maker != home && !name.starts_with('.')).then(|| name.to_owned())
+}
+
+/// A folder such as `1.2.3`, `v2.0` or a commit hash.
+fn version(name: &str) -> bool {
+    let number = name.strip_prefix('v').unwrap_or(name);
+    let numbered = number
+        .split_once('.')
+        .is_some_and(|(major, _)| !major.is_empty() && major.bytes().all(|b| b.is_ascii_digit()));
+    let hash = name.len() >= 7
+        && name.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+        && name.bytes().any(|b| b.is_ascii_digit());
+    numbered || hash
 }
 
 /// The GitHub owner of each skill that skills.sh installed.
@@ -316,6 +332,29 @@ mod tests {
                 ("animate".into(), "emil".into()),
                 ("tdd".into(), "mattpocock".into())
             ]
+        );
+    }
+
+    #[test]
+    fn a_version_folder_is_not_a_maker() {
+        let home = home();
+        for (name, dir) in [
+            ("a", "cache/superpowers/7.0.2/skills"),
+            ("b", "cache/caveman/655b7d9c5431/skills"),
+            ("c", "cache/playwright/7d7dbbd9bc87-be1b3418/skills"),
+            ("d", "cache/37signals/skills"),
+        ] {
+            let source = add(home.path(), dir, name, "x");
+            symlink(&source, home.path().join(".agents/skills").join(name)).unwrap();
+        }
+        let makers: Vec<_> = scan(home.path())
+            .into_iter()
+            .filter(|s| s.name != "tdd")
+            .map(|s| s.maker)
+            .collect();
+        assert_eq!(
+            makers,
+            ["superpowers", "caveman", "playwright", "37signals"]
         );
     }
 

@@ -7,7 +7,8 @@ struct GroupsView: View {
   @State private var basis = Basis.maker
 
   var body: some View {
-    let groups = state.book.groups(basis)
+    let all = state.book.groups(basis)
+    let groups = all.filter { matches($0) }
     VStack(spacing: 0) {
       Picker("Group by", selection: $basis) {
         Text("Maker").tag(Basis.maker)
@@ -17,7 +18,9 @@ struct GroupsView: View {
       .pickerStyle(.segmented)
       .fixedSize()
       .padding(12)
-      if groups.isEmpty {
+      if groups.isEmpty, !all.isEmpty {
+        ContentUnavailableView.search(text: state.query).frame(maxHeight: .infinity)
+      } else if groups.isEmpty {
         ContentUnavailableView(
           "No groups", systemImage: "rectangle.3.group",
           description: Text("A group needs three skills that have something in common.")
@@ -29,6 +32,13 @@ struct GroupsView: View {
           .id(basis)
       }
     }
+  }
+
+  /// The toolbar search finds a group by its title or by one of its skills.
+  func matches(_ group: SkillGroup) -> Bool {
+    let query = state.query
+    return query.isEmpty || group.title.localizedCaseInsensitiveContains(query)
+      || group.cards.contains { $0.localizedCaseInsensitiveContains("skill:\(query)") }
   }
 }
 
@@ -68,8 +78,10 @@ struct GroupRow: View {
         )
         .font(.system(size: 12)).foregroundStyle(.secondary)
         Spacer()
-        Button("Make Card") { save(kept) }
-          .disabled(kept.count < 2 || name.trimmingCharacters(in: .whitespaces).isEmpty)
+        // The same skills make one card only. A second card would be a copy.
+        let saved = state.book.hasCombo(kept)
+        Button(saved ? "Saved" : "Make Card") { save(kept) }
+          .disabled(saved || kept.count < 2 || name.trimmingCharacters(in: .whitespaces).isEmpty)
           .accessibilityLabel("Make a card from \(group.title)")
       }
     }
