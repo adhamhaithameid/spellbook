@@ -1338,6 +1338,7 @@ button.card {
 }
 .verdict fieldset {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
 }
 .verdict label:not(.field) {
