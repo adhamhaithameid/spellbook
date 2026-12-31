@@ -145,9 +145,17 @@ if gone Spellbook 640 444; then ok "Escape closes the window"; else fail "Escape
 
 "$screen" key 49 option
 read -r x y _ _ <<<"$(window Spellbook 640 444)"
-# A title bar takes no text. The desktop does: Finder makes a text clipping from it.
+# A title bar takes no text, but it is part of an app window: the card goes to that app's field.
+: >"$work/receiver.txt"
 # shellcheck disable=SC2086
 "$screen" drag $((x + 200)) $((y + 163)) $title_bar
+sleep 1.5
+check "a card dropped on a window goes to its input field" "$work/receiver.txt" $'one\ntwo — café ✓'
+if gone Spellbook 640 444; then ok "the window closes after a drop on a window"; else fail "the window stayed open after a drop on a window"; fi
+"$screen" key 49 option
+read -r x y _ _ <<<"$(window Spellbook 640 444)"
+# The menu bar takes no text and belongs to no window, so this drag is cancelled.
+"$screen" drag $((x + 200)) $((y + 163)) 600 10
 sleep 1.2
 if window Spellbook 640 444 >/dev/null; then
   ok "the window comes back after a cancelled drag"
@@ -245,7 +253,7 @@ if [[ $value -lt 200 ]]; then ok "the 3D cards are on the screen: brightness $va
 check "a skill from the left hand is a sentence in a text view" "$work/receiver.txt" "Use the tdd skill."
 
 rows=$(sql "SELECT count(*) FROM casts WHERE method = 'drag'")
-if [[ $rows == 5 ]]; then ok "each cast is counted once"; else fail "expected 5 counted casts, got $rows"; fi
+if [[ $rows == 6 ]]; then ok "each cast is counted once"; else fail "expected 6 counted casts, got $rows"; fi
 
 # The spell makes the white window behind it darker, so that the light shows.
 darkest=255

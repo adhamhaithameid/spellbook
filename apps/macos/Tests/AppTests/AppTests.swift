@@ -263,3 +263,33 @@ struct RuleTests {
     #expect(String(text.characters) == "# A\n\nb c")
   }
 }
+
+@Suite
+struct PasterTests {
+  private func field(_ role: String, y: CGFloat, subrole: String = "", focused: Bool = false)
+    -> Paster.Field
+  {
+    Paster.Field(
+      role: role, subrole: subrole, focused: focused,
+      frame: CGRect(x: 0, y: y, width: 300, height: 40))
+  }
+
+  @Test func `a dropped card goes to the field with the cursor, or to the lowest one`() {
+    let title = field("AXTextField", y: 10)
+    let chat = field("AXTextArea", y: 600)
+    #expect(Paster.choose([title, chat]) == 1)
+    #expect(Paster.choose([field("AXTextField", y: 10, focused: true), chat]) == 0)
+  }
+
+  @Test func `a password or search field never takes a card`() {
+    let password = field("AXTextField", y: 600, subrole: "AXSecureTextField", focused: true)
+    let search = field("AXTextField", y: 10, subrole: "AXSearchField")
+    #expect(Paster.choose([password, search, field("AXButton", y: 700)]) == nil)
+  }
+
+  @Test func `Spellbook and the Finder take no paste`() {
+    #expect(!Paster.takes(ProcessInfo.processInfo.processIdentifier, nil))
+    #expect(!Paster.takes(1, "com.apple.finder"))
+    #expect(Paster.takes(1, "com.apple.Terminal"))
+  }
+}
