@@ -23,14 +23,30 @@
       "title": "Links",
       "cards": [
         {
+          "id": "website",
+          "title": "Website",
+          "description": "What Spellbook is, with cards to try.",
+          "icon": "globe",
+          "href": "https://spellbook-e3x.pages.dev",
+          "size": "wide",
+          "surface": {
+            "style": "accent"
+          }
+        },
+        {
+          "id": "library",
+          "title": "Card library",
+          "description": "Every card design and movement, to try and to review.",
+          "icon": "package",
+          "href": "https://spellbook-e3x.pages.dev/library",
+          "size": "row"
+        },
+        {
           "id": "source",
           "title": "Source code",
           "icon": "github",
           "href": "https://github.com/adhamhaithameid/spellbook",
           "size": "wide",
-          "surface": {
-            "style": "accent"
-          },
           "buttons": [
             {
               "kind": "visit",

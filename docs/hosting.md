@@ -1,40 +1,32 @@
 # Host the website
 
-The website is a static build in `apps/site/dist`. Each step below is public, so the owner does it or approves it.
+The website is a static build in `apps/site/dist`. It is on Cloudflare **Pages**, in the project `spellbook`: <https://spellbook-e3x.pages.dev>.
 
-Use Cloudflare **Pages**, not Workers. A Workers custom domain needs a zone on your Cloudflare account. You do not own the `is-a.dev` zone. Pages accepts a CNAME from another DNS provider.
+Do not use Workers. A Workers custom domain needs a zone on your Cloudflare account, and you do not own the `is-a.dev` zone. Pages accepts a CNAME from another DNS provider.
 
-## 1. Publish to Cloudflare Pages
+## Publish a new version
 
-`<project>` becomes `<project>.pages.dev`. Choose a free name.
+Nothing publishes the site by itself. Run these commands from the repository root:
 
 ```sh
 pnpm --filter @spellbook/site build
-npx wrangler login
-npx wrangler pages project create <project> --production-branch main
-npx wrangler pages deploy apps/site/dist --project-name <project>
+npx wrangler@4 pages deploy apps/site/dist --project-name spellbook --branch main
 ```
 
-## 2. Attach the name in Pages first
+If Wrangler says that you are not logged in, look for an empty `~/.wrangler` folder. Wrangler reads it before `~/Library/Preferences/.wrangler`.
 
-In the Cloudflare dashboard, open the project, then **Custom domains**, and add `spellbook.is-a.dev`. If the CNAME exists before this step, the address shows error 522.
+Wrangler 4.177 and later creates a Workers project from `pages project create`. To make a Pages project, use the dashboard or the API.
 
-## 3. Ask is-a.dev for the name
+## The domain
 
-Open a pull request on [is-a-dev/register](https://github.com/is-a-dev/register) with the file `domains/spellbook.json`. Read their current rules first.
+The name is `spellbook.adhamhaithameid.is-a.dev`. It is a subdomain of `adhamhaithameid.is-a.dev`, which you own.
 
-```json
-{
-  "owner": { "username": "adhamhaithameid" },
-  "records": { "CNAME": "<project>.pages.dev" }
-}
-```
+- The name is attached to the Pages project (**Custom domains**). This step must come first, or the address shows error 522.
+- The request is [is-a-dev/register#68854](https://github.com/is-a-dev/register/pull/68854), with the file `domains/spellbook.adhamhaithameid.json`.
 
-On 2026-12-30, `domains/spellbook.json` did not exist, so the name was free.
+## After the name works
 
-## 4. After the name works
-
-- Add cards for the website and the library to `repodeck.config.json`.
+- Change the website and library links in `repodeck.config.json` to the new name.
 - Make `og:image` in `apps/site/src/lib/Head.svelte` a full address.
 
 Sources: [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/), [is-a.dev guide for Pages](https://docs.is-a.dev/guides/cloudflare-pages/).
