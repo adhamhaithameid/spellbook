@@ -3,6 +3,7 @@
 # Settings > Secrets and variables > Actions > Variables > REPODECK = on.
 # Without the variable, nothing runs, so main stays green while Pages is off.
 # Repodeck runs from a fixed commit, because the deploy job can write to Pages.
+# It comes as a tarball: npm on the runner cannot install it from a git address.
 name: Repodeck
 
 on:
@@ -47,7 +48,7 @@ jobs:
           node-version: 22
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Update and run the add-ons
-        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 addons sync --published
+        run: npx --yes https://codeload.github.com/adhamhaithameid/repodeck/tar.gz/e0a9295000b7affbf60516049d5de8d5b12c2e09 addons sync --published
         continue-on-error: true # A broken add-on must not take the page down.
       - uses: actions/upload-artifact@v7
         with:
@@ -81,7 +82,7 @@ jobs:
           name: maps
           path: .repodeck/public
       - name: Build
-        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 build
+        run: npx --yes https://codeload.github.com/adhamhaithameid/repodeck/tar.gz/e0a9295000b7affbf60516049d5de8d5b12c2e09 build
         env:
           GITHUB_TOKEN: ${{ github.token }} # For the statistics, the release and the contributors.
       - uses: actions/upload-pages-artifact@v5
