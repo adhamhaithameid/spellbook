@@ -74,12 +74,16 @@ import Head from "../../lib/Head.svelte";
     <div class="wrap">
       <div class="head">
         <h2>What the app can see</h2>
-        <p>It asks for no macOS permission.</p>
+        <p>It asks for one macOS permission, Accessibility, and only to add a card that you drop on a window.</p>
       </div>
       <div class="facts facts--wide">
         <div>
           <h3>The app below your card</h3>
-          <p>During a drag, Spellbook reads which app is below the pointer, to choose the right text. It does not read the content of that app.</p>
+          <p>During a drag, Spellbook reads which app is below the pointer, to choose the right text. A drop on a text field needs no permission.</p>
+        </div>
+        <div>
+          <h3>A card that you drop on a window</h3>
+          <p>With Accessibility, Spellbook looks for the input field of that window and pastes the text there. It looks only at the type and place of each part. It keeps and sends nothing, and it never presses Enter.</p>
         </div>
         <div>
           <h3>The app in front</h3>

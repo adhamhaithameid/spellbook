@@ -15,6 +15,7 @@ final class Caster: NSObject, NSDraggingSource {
   private var ids: [String] = []
   private var texts: [String: String] = [:]
   private var target: String?
+  private var over: pid_t?
   private var written: String?
   private weak var origin: NSWindow?
   private var start = NSPoint.zero
@@ -78,6 +79,7 @@ final class Caster: NSObject, NSDraggingSource {
     let faces = ids.count == 1 ? ids.compactMap(book.card) : book.engine.flatten(ids: ids)
     guard let image = picture(faces) else { return false }
     (self.ids, texts, target, written, origin) = (ids, [:], nil, nil, view.window)
+    over = nil
     dragging = true
     start = NSEvent.mouseLocation
     hadKeyboard = view.window?.isKeyWindow ?? false
@@ -113,7 +115,12 @@ final class Caster: NSObject, NSDraggingSource {
       origin.ignoresMouseEvents = true
     }
     // The text depends on the app below the pointer: a terminal gets one line.
-    target = Self.app(at: point)
+    let below = Self.window(at: point)
+    target = below?.bundle
+    if let pid = below?.pid, pid != over {
+      over = pid
+      Paster.prepare(pid)
+    }
     let key = target ?? ""
     let text = texts[key] ?? book.text(ids, for: target)
     texts[key] = text
@@ -128,7 +135,7 @@ final class Caster: NSObject, NSDraggingSource {
   func draggingSession(
     _ session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation
   ) {
-    let landed = operation != []
+    let landed = operation != [] || paste(at: point)
     dragging = false
     if landed {
       overlay.drop(point)
@@ -145,8 +152,28 @@ final class Caster: NSObject, NSDraggingSource {
     if !landed, hadKeyboard, window?.isVisible == true { window?.makeKey() }
   }
 
+  /// No app took the drop. On an app window, the text goes to that app's input field.
+  private func paste(at point: NSPoint) -> Bool {
+    // With Escape the mouse button is still down, and nothing happens.
+    guard NSEvent.pressedMouseButtons & 1 == 0, let window = Self.window(at: point),
+      Paster.takes(window.pid, window.bundle), let main = NSScreen.screens.first
+    else { return false }
+    target = window.bundle
+    let text = book.text(ids, for: target)
+    guard Paster.allowed else {
+      Paster.keep(text)
+      Paster.ask()
+      book.message = "The text is on the clipboard. Allow Accessibility to add it for you."
+      return false
+    }
+    return Paster.add(
+      text, to: window.pid, at: CGPoint(x: point.x, y: main.frame.height - point.y))
+  }
+
   /// The bundle id of the front app at a point. Needs no permission.
-  static func app(at point: NSPoint) -> String? {
+  static func app(at point: NSPoint) -> String? { window(at: point)?.bundle }
+
+  private static func window(at point: NSPoint) -> (pid: pid_t, bundle: String?)? {
     guard
       let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0)
         as? [[CFString: Any]], let main = NSScreen.screens.first
@@ -161,7 +188,7 @@ final class Caster: NSObject, NSDraggingSource {
         let frame = CGRect(dictionaryRepresentation: bounds), frame.contains(place),
         let pid = window[kCGWindowOwnerPID] as? pid_t
       else { continue }
-      return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+      return (pid, NSRunningApplication(processIdentifier: pid)?.bundleIdentifier)
     }
     return nil
   }

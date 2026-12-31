@@ -40,6 +40,13 @@ final class Delegate: NSObject, NSApplicationDelegate, NSTextViewDelegate {
     view.isRichText = false
     view.delegate = self
     window.contentView = view
+    // A paste arrives as Command and V, and only a menu gives that key a meaning.
+    let menu = NSMenu(), edit = NSMenu(title: "Edit")
+    edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    let top = NSMenuItem()
+    top.submenu = edit
+    menu.addItem(top)
+    NSApp.mainMenu = menu
     window.setFrameTopLeftPoint(NSPoint(x: 20, y: NSScreen.screens[0].frame.height - 60))
     window.orderFrontRegardless()
     print("ready"); fflush(stdout)

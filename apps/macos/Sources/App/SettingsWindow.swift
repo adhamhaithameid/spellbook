@@ -49,6 +49,7 @@ struct OpenSettings: View {
       Section {
         LabeledContent("Hotkey") { HotkeyField(book: book) }
         LoginToggle()
+        DropPermission()
       } footer: {
         if !book.message.isEmpty {
           Text(book.message).font(.system(size: 12)).foregroundStyle(.secondary)
@@ -208,6 +209,32 @@ struct LoginToggle: View {
       if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
     } catch { problem = error.localizedDescription }
     status = SMAppService.mainApp.status
+  }
+}
+
+/// macOS keeps this permission, so this only shows it and opens System Settings.
+struct DropPermission: View {
+  @State private var allowed = Paster.allowed
+  private static let pane =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+
+  var body: some View {
+    LabeledContent {
+      if allowed {
+        Text("Allowed")
+      } else {
+        Button("Allow…") {
+          Paster.ask()
+          if let url = URL(string: Self.pane) { NSWorkspace.shared.open(url) }
+        }
+      }
+    } label: {
+      Text("Add a card that you drop on a window")
+      Text("Needs Accessibility. Spellbook pastes the text and never presses Enter.")
+    }
+    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+      allowed = Paster.allowed
+    }
   }
 }
 

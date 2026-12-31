@@ -100,7 +100,7 @@ import Head from "../../lib/Head.svelte";
           <h3>Change the hotkey</h3>
           <p>Click the menu bar icon with the right button and choose Settings. If another app already uses the keys, the menu bar icon still works.</p>
           <h3>Permissions</h3>
-          <p>None. Dragging a card and copying a card need no macOS permission.</p>
+          <p>Dragging a card into a text box and copying a card need none. To add a card that you drop elsewhere on a window, allow Accessibility. Spellbook asks the first time.</p>
         </div>
       </div>
     </div>
