@@ -7,6 +7,16 @@ export class Sound {
   private out?: GainNode;
   private noise?: AudioBuffer;
 
+  /** The introduction opens: air rises, then a chord of bells. */
+  intro() {
+    this.play((t) => {
+      this.hiss(t, 1.4, 250, 3800, 0.24);
+      for (const [i, note] of [262, 392, 523, 659, 784, 1047, 1319].entries())
+        this.bell(t + 0.5 + i * 0.11, note, 2, 0.08);
+      this.thump(t + 1.3, 65, 0.3);
+    });
+  }
+
   /** A card leaves the hand. */
   lift() {
     this.play((t) => this.hiss(t, 0.14, 1400, 3200, 0.16));

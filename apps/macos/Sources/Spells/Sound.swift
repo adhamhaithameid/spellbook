@@ -9,6 +9,17 @@ public final class Sound {
 
   public init() {}
 
+  /// The introduction opens: air rises, then a chord of bells.
+  public func intro() {
+    play(3.2) {
+      $0.hiss(0, 1.4, from: 250, to: 3800, level: 0.24)
+      for (i, note) in [262.0, 392, 523, 659, 784, 1047, 1319].enumerated() {
+        $0.bell(0.5 + Double(i) * 0.11, note, 2, level: 0.08)
+      }
+      $0.thump(1.3, 65, level: 0.3)
+    }
+  }
+
   /// A card leaves the hand.
   func lift() { play(0.2) { $0.hiss(0, 0.14, from: 1400, to: 3200, level: 0.16) } }
 

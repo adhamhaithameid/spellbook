@@ -134,6 +134,8 @@ pub struct Settings {
     pub dock_edge: Edge,
     /// App ids, for example bundle ids on macOS.
     pub dock_apps: Vec<String>,
+    /// The person has seen the introduction.
+    pub intro_seen: bool,
 }
 
 impl Default for Settings {
@@ -149,6 +151,7 @@ impl Default for Settings {
             dock_shows: DockShows::Apps,
             dock_edge: Edge::Right,
             dock_apps: agent_apps(),
+            intro_seen: false,
         }
     }
 }

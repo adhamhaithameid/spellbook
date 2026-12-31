@@ -1,0 +1,148 @@
+{
+  "$schema": "https://adhamhaithameid.github.io/repodeck/schema.json",
+  "version": 1,
+  "site": {
+    "title": "Spellbook",
+    "description": "Hold your AI skills and prompts as cards. Drag a card into any AI agent.",
+    "editUrl": "https://github.com/adhamhaithameid/spellbook/edit/main/repodeck.config.json"
+  },
+  "theme": {
+    "mode": "auto",
+    "toggle": true
+  },
+  "background": {
+    "type": "pattern",
+    "pattern": "hero/topography",
+    "opacity": 0.35,
+    "scale": 1,
+    "rotation": 0
+  },
+  "sections": [
+    {
+      "id": "links",
+      "title": "Links",
+      "cards": [
+        {
+          "id": "source",
+          "title": "Source code",
+          "icon": "github",
+          "href": "https://github.com/adhamhaithameid/spellbook",
+          "size": "wide",
+          "surface": {
+            "style": "accent"
+          },
+          "buttons": [
+            {
+              "kind": "visit",
+              "style": "solid"
+            },
+            {
+              "kind": "share"
+            }
+          ]
+        },
+        {
+          "id": "docs",
+          "title": "Documentation",
+          "icon": "book-open",
+          "href": "https://github.com/adhamhaithameid/spellbook/tree/main/docs",
+          "size": "row"
+        },
+        {
+          "id": "issues",
+          "title": "Issues",
+          "icon": "bug",
+          "href": "https://github.com/adhamhaithameid/spellbook/issues",
+          "size": "row"
+        }
+      ]
+    },
+    {
+      "id": "maps",
+      "title": "Code maps",
+      "cards": [
+        {
+          "id": "floorplan-map",
+          "title": "Floorplan",
+          "description": "A map of the code that reads like a system diagram, from parts down to files.",
+          "icon": "map",
+          "size": "square",
+          "columns": 2,
+          "href": "map:floorplan"
+        },
+        {
+          "id": "graphify-map",
+          "title": "Graphify",
+          "description": "A knowledge graph of the project, with the modules it finds and how they connect.",
+          "icon": "chart-network",
+          "size": "square",
+          "href": "map:graphify"
+        },
+        {
+          "id": "codebase-index-map",
+          "title": "Codebase index",
+          "description": "Numbers about the code: files, symbols, languages, modules and the busiest hubs.",
+          "icon": "database",
+          "size": "square",
+          "href": "map:codebase-index"
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "title": "Latest release",
+      "show": "release",
+      "cards": []
+    },
+    {
+      "id": "stats",
+      "title": "Repository",
+      "show": "stats",
+      "cards": []
+    },
+    {
+      "id": "languages",
+      "title": "Code",
+      "show": "languages",
+      "cards": []
+    },
+    {
+      "id": "contributors",
+      "title": "Contributors",
+      "show": "contributors",
+      "cards": []
+    },
+    {
+      "id": "contents",
+      "title": "In this repository",
+      "show": "contents",
+      "cards": []
+    },
+    {
+      "id": "libraries",
+      "title": "Built with",
+      "show": "libraries",
+      "cards": []
+    }
+  ],
+  "addons": [
+    {
+      "id": "floorplan",
+      "enabled": true,
+      "publish": true,
+      "autoUpdate": true
+    },
+    {
+      "id": "graphify",
+      "enabled": true,
+      "publish": true,
+      "autoUpdate": true
+    },
+    {
+      "id": "codebase-index",
+      "enabled": true,
+      "publish": true,
+      "autoUpdate": true
+    }
+  ]
+}

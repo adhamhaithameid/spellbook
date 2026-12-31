@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-type="software" data-style="ticket">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111113" />
+    <link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
+    <script>
+      document.documentElement.classList.add("m-enter");
+    </script>
+    %sveltekit.head%
+  </head>
+  <!-- Each link loads a new page: the card scripts set up one page at a time. -->
+  <body data-sveltekit-reload>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

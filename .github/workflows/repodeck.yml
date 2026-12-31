@@ -1,0 +1,91 @@
+# Builds the page and publishes it to GitHub Pages.
+# Setup, one time: repository Settings > Pages > Source > GitHub Actions, and
+# Settings > Secrets and variables > Actions > Variables > REPODECK = on.
+# Without the variable, nothing runs, so main stays green while Pages is off.
+# Repodeck runs from a fixed commit, because the deploy job can write to Pages.
+name: Repodeck
+
+on:
+  push:
+    branches: ["main"]
+  release:
+    types: [published] # A new release shows on the page at once.
+  schedule:
+    - cron: "0 5 * * 1" # Every Monday: newest add-ons, fresh maps.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # A release runs on its tag, and GitHub Pages only accepts the default branch. Start again there.
+  release:
+    if: vars.REPODECK == 'on' && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run repodeck.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+
+  # Add-ons are code from other projects. This job can read the repository, and nothing else.
+  maps:
+    if: vars.REPODECK == 'on' && github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Update and run the add-ons
+        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 addons sync --published
+        continue-on-error: true # A broken add-on must not take the page down.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maps
+          path: .repodeck/public
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  deploy:
+    needs: maps
+    if: ${{ !cancelled() && vars.REPODECK == 'on' && github.event_name != 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # To count open pull requests in a private repository.
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The whole history, to count commits.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        continue-on-error: true # There is no artifact when no map shows on the page.
+        with:
+          name: maps
+          path: .repodeck/public
+      - name: Build
+        run: npx --yes github:adhamhaithameid/repodeck#e0a9295000b7affbf60516049d5de8d5b12c2e09 build
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # For the statistics, the release and the contributors.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

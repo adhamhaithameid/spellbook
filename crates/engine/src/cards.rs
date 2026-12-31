@@ -127,6 +127,8 @@ pub struct Card {
     /// The description of a skill, the text of a prompt, or the cards of a combo.
     pub text: String,
     pub category: String,
+    /// Who made a skill, or empty.
+    pub maker: String,
     pub favourite: bool,
     /// Unix seconds of the last cast.
     pub used_at: Option<i64>,
@@ -203,6 +205,7 @@ impl Shelf {
             title,
             text,
             category,
+            maker: String::new(),
             contents: vec![],
             locations: vec![],
         };
@@ -217,6 +220,7 @@ impl Shelf {
                 let id = format!("skill:{}", s.name);
                 let category = category(&id);
                 Card {
+                    maker: s.maker,
                     locations: s.locations,
                     ..card(id, Kind::Skill, s.name, s.description, category)
                 }
@@ -248,7 +252,10 @@ impl Shelf {
         let cards: Vec<Card> = combos.into_iter().chain(plain).collect();
         let lower = cards
             .iter()
-            .map(|c| [&c.title, &c.category, &c.text].map(|s| s.to_lowercase()))
+            .map(|c| {
+                let labels = format!("{} {}", c.category, c.maker);
+                [&c.title, &labels, &c.text].map(|s| s.to_lowercase())
+            })
             .collect();
         let index: HashMap<_, _> = cards
             .iter()
@@ -405,6 +412,7 @@ mod tests {
     fn skill(name: &str, description: &str) -> Skill {
         Skill {
             name: name.into(),
+            maker: String::new(),
             description: description.into(),
             locations: vec![],
         }

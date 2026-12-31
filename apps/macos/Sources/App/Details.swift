@@ -31,6 +31,9 @@ struct DetailsView: View {
               Text(card.text).font(.system(size: 13)).foregroundStyle(.secondary)
                 .textSelection(.enabled)
             }
+            if !card.maker.isEmpty {
+              Text("Made by \(card.maker)").font(.system(size: 12)).foregroundStyle(.secondary)
+            }
           }
         }
         if !blanks.isEmpty {

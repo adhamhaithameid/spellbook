@@ -2,6 +2,7 @@
 //! It has no user interface. Each platform has its own native app on top of [`Engine`].
 mod cards;
 mod compose;
+mod groups;
 mod skills;
 mod skills_sh;
 mod store;
@@ -15,6 +16,7 @@ use std::{
 pub use cards::{Blank, Card, Filter, Glyph, Kind, Side};
 pub use compose::SkillFormat;
 use compose::{Options, Target};
+pub use groups::{Basis, SkillGroup};
 pub use skills::{Agent, Location};
 pub use skills_sh::Listing;
 use store::Store;
@@ -106,6 +108,11 @@ impl Engine {
         names.sort_by_key(|name| name.to_lowercase());
         names.dedup();
         names
+    }
+
+    /// Groups of skills that a person can keep as one card. Largest first.
+    pub fn suggest_groups(&self, basis: Basis) -> Vec<SkillGroup> {
+        groups::suggest(&lock(&self.shelf).cards, basis)
     }
 
     /// The cards that a cast really uses: combos are open, missing cards are gone.

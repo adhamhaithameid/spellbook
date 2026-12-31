@@ -7,7 +7,9 @@ import SwiftUI
 /// The big window: two hands of 3D cards, every card, the details and the skill directory.
 @Observable
 final class LibraryState {
-  enum Section: Hashable { case hands, all, favourites, kind(Kind), category(String), directory }
+  enum Section: Hashable {
+    case hands, all, favourites, groups, kind(Kind), category(String), directory
+  }
 
   let book: Book
   @ObservationIgnored let caster: Caster
@@ -36,7 +38,7 @@ final class LibraryState {
   var cards: [Card] {
     let filter: Filter =
       switch section ?? .hands {
-      case .hands, .all, .directory: .all
+      case .hands, .all, .groups, .directory: .all
       case .favourites: .favourites
       case .kind(let kind): .kind(kind: kind)
       case .category(let name): .category(name: name)
@@ -111,6 +113,7 @@ struct LibraryView: View {
     case .hands: "Your Hands"
     case .all: "All Cards"
     case .favourites: "Favourites"
+    case .groups: "Groups"
     case .kind(let kind): kind == .skill ? "Skills" : kind == .prompt ? "Prompts" : "Combos"
     case .category(let name): name
     case .directory: "Get Skills"
@@ -122,6 +125,7 @@ struct LibraryView: View {
       Label("Your Hands", systemImage: "hand.raised").tag(LibraryState.Section.hands)
       Label("All Cards", systemImage: "square.grid.2x2").tag(LibraryState.Section.all)
       Label("Favourites", systemImage: "star").tag(LibraryState.Section.favourites)
+      Label("Groups", systemImage: "rectangle.3.group").tag(LibraryState.Section.groups)
       Section("Types") {
         Label("Prompts", systemImage: Side.prompts.symbol).tag(LibraryState.Section.kind(.prompt))
         Label("Skills", systemImage: Side.skills.symbol).tag(LibraryState.Section.kind(.skill))
@@ -145,7 +149,13 @@ struct LibraryView: View {
       DirectoryView(state: state)
     } else {
       VStack(spacing: 0) {
-        if state.inHand { HandsView(state: state) } else { GridView(state: state) }
+        if state.section == .groups {
+          GroupsView(state: state)
+        } else if state.inHand {
+          HandsView(state: state)
+        } else {
+          GridView(state: state)
+        }
         if !state.stack.isEmpty { StackBar(state: state) }
         if !state.book.message.isEmpty {
           HStack {

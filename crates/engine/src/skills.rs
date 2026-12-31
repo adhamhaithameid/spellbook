@@ -1,6 +1,6 @@
 //! Reads and manages skill folders on disk.
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -20,6 +20,9 @@ const AGENTS: &[(&str, &str, &str)] = &[
     ("opencode", "OpenCode", ".config/opencode/skills"),
 ];
 
+/// The skills.sh list of where each skill came from.
+const LOCK: &str = ".agents/.skill-lock.json";
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct Agent {
     pub id: String,
@@ -38,6 +41,8 @@ pub struct Location {
 pub struct Skill {
     pub name: String,
     pub description: String,
+    /// Who made it, or empty when nothing on disk says so.
+    pub maker: String,
     pub locations: Vec<Location>,
 }
 
@@ -92,15 +97,68 @@ pub fn scan(home: &Path) -> Vec<Skill> {
                     .map(|text| description(&text))
                     .unwrap_or_default(),
                 name,
+                maker: String::new(),
                 locations: vec![],
             });
+            if skill.maker.is_empty() && !original {
+                skill.maker = collection(&entry.path(), home).unwrap_or_default();
+            }
             skill.locations.push(Location {
                 agent: (*agent).into(),
                 original,
             });
         }
     }
+    let owners = owners(home);
+    for skill in found.values_mut().filter(|s| s.maker.is_empty()) {
+        skill.maker = owners.get(&skill.name).cloned().unwrap_or_default();
+    }
     found.into_values().collect()
+}
+
+/// A link into `<maker>/skills/<name>` names its maker with that folder.
+/// Agents' own folders, such as `.agents/skills`, name nobody.
+fn collection(link: &Path, home: &Path) -> Option<String> {
+    let target = fs::canonicalize(link).ok()?;
+    let skills = target
+        .parent()
+        .filter(|p| p.file_name() == Some("skills".as_ref()))?;
+    let mut maker = skills.parent()?;
+    // Plugin caches hold `<plugin>/<version>/skills`. A version names nobody.
+    while version(maker.file_name()?.to_str()?) {
+        maker = maker.parent()?;
+    }
+    let name = maker.file_name()?.to_str()?;
+    let home = fs::canonicalize(home).ok()?;
+    (maker != home && !name.starts_with('.')).then(|| name.to_owned())
+}
+
+/// A folder such as `1.2.3`, `v2.0` or a commit hash.
+fn version(name: &str) -> bool {
+    let number = name.strip_prefix('v').unwrap_or(name);
+    let numbered = number
+        .split_once('.')
+        .is_some_and(|(major, _)| !major.is_empty() && major.bytes().all(|b| b.is_ascii_digit()));
+    let hash = name.len() >= 7
+        && name.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+        && name.bytes().any(|b| b.is_ascii_digit());
+    numbered || hash
+}
+
+/// The GitHub owner of each skill that skills.sh installed.
+fn owners(home: &Path) -> HashMap<String, String> {
+    let text = fs::read_to_string(home.join(LOCK)).unwrap_or_default();
+    let lock: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    let Some(skills) = lock["skills"].as_object() else {
+        return HashMap::new();
+    };
+    skills
+        .iter()
+        .filter_map(|(name, entry)| {
+            let (owner, _) = entry["source"].as_str()?.split_once('/')?;
+            Some((name.clone(), owner.to_owned()))
+        })
+        .collect()
 }
 
 fn locate(home: &Path, name: &str) -> Result<PathBuf, String> {
@@ -250,6 +308,53 @@ mod tests {
         assert_eq!(
             originals,
             [("shared", true), ("claude", false), ("codex", true)]
+        );
+    }
+
+    #[test]
+    fn the_maker_comes_from_the_link_and_then_from_the_lock_file() {
+        let home = home();
+        let source = add(home.path(), "library/emil/skills", "animate", "x");
+        symlink(&source, home.path().join(".agents/skills/animate")).unwrap();
+        fs::write(
+            home.path().join(LOCK),
+            r#"{"skills":{"tdd":{"source":"mattpocock/skills"},"animate":{"source":"other/x"}}}"#,
+        )
+        .unwrap();
+        set_enabled(home.path(), "tdd", "claude", true).unwrap();
+        let makers: Vec<_> = scan(home.path())
+            .into_iter()
+            .map(|s| (s.name, s.maker))
+            .collect();
+        assert_eq!(
+            makers,
+            [
+                ("animate".into(), "emil".into()),
+                ("tdd".into(), "mattpocock".into())
+            ]
+        );
+    }
+
+    #[test]
+    fn a_version_folder_is_not_a_maker() {
+        let home = home();
+        for (name, dir) in [
+            ("a", "cache/superpowers/7.0.2/skills"),
+            ("b", "cache/caveman/655b7d9c5431/skills"),
+            ("c", "cache/playwright/7d7dbbd9bc87-be1b3418/skills"),
+            ("d", "cache/37signals/skills"),
+        ] {
+            let source = add(home.path(), dir, name, "x");
+            symlink(&source, home.path().join(".agents/skills").join(name)).unwrap();
+        }
+        let makers: Vec<_> = scan(home.path())
+            .into_iter()
+            .filter(|s| s.name != "tdd")
+            .map(|s| s.maker)
+            .collect();
+        assert_eq!(
+            makers,
+            ["superpowers", "caveman", "playwright", "37signals"]
         );
     }
 

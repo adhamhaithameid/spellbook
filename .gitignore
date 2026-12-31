@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.svelte-kit/
 target/
 .DS_Store
 *.log
@@ -25,3 +26,5 @@ apps/site/.taste-skill/*
 apps/macos/Generated/
 apps/macos/.build/
 apps/macos/build/
+.repodeck/
+.claude/cache/

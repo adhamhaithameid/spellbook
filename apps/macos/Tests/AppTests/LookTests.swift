@@ -154,6 +154,42 @@ struct LookTests {
     try shoot("stack-\(mode)", CGSize(width: 640, height: 60), dark: dark, StackBar(state: state))
   }
 
+  @Test(arguments: [false, true]) func groups(dark: Bool) throws {
+    let bench = try Bench(skills: [
+      ("write-docs", "Make a documentation page."), ("write-pr", "Write a pull request body."),
+      ("write-adr", "Record a decision."), ("tdd", "Test first"),
+    ])
+    let state = LibraryState(bench.book, bench.caster)
+    state.section = .groups
+    let mode = dark ? "dark" : "light"
+    let group = try #require(bench.book.groups(.name).first)
+    try shoot(
+      "groups-row-\(mode)", CGSize(width: 640, height: 80), dark: dark, colours: 3,
+      List { GroupRow(state: state, group: group) })
+    try shoot(
+      "groups-\(mode)", CGSize(width: 640, height: 320), dark: dark, colours: 3, GroupsView(state: state))
+  }
+
+  @Test func intro() throws {
+    let state = IntroState()
+    state.dimmed = true
+    let stage = Stage()
+    stage.sync(IntroView.cards())
+    let size = CGSize(width: 900, height: 700)
+    try shoot(
+      "intro-first", size, colours: 3, IntroView(state: state, reduced: true, stage: stage) {})
+    // The canvas is Metal, so the stage draws its own picture.
+    let cards = try #require(stage.picture(size: CGSize(width: 520, height: 260), after: 2))
+    if let folder = ProcessInfo.processInfo.environment["PICTURES"] {
+      try NSBitmapImageRep(cgImage: cards).representation(using: .png, properties: [:])?
+        .write(to: URL(filePath: folder).appending(path: "intro-cards.png"))
+    }
+    (0..<9).forEach { _ in state.next() }
+    #expect(state.last)
+    try shoot(
+      "intro-last", size, colours: 3, IntroView(state: state, reduced: true, stage: stage) {})
+  }
+
   @Test(arguments: [false, true]) func settings(dark: Bool) throws {
     let bench = try usual()
     let mode = dark ? "dark" : "light"
